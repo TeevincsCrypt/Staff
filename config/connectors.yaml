@@ -1,0 +1,35 @@
+# The connector registry. To add a partner: write an adapter in app/connectors/ and add an
+# entry here. Delivery and memory adapters propose their own approval actions, so the
+# Coordinator's routing code does not change. `match` finds the connector in the gateway.
+connectors:
+  - name: groq
+    label: Groq
+    capability: llm
+    adapter: app.connectors.groq:Groq
+    match: {provider: custom_api, host: api.groq.com}
+    roles: [coordinator, researcher, editor]
+  - name: tavily
+    label: Tavily
+    capability: search
+    adapter: app.connectors.tavily:Tavily
+    match: {provider: tavily}
+    roles: [researcher]
+  - name: pinecone
+    label: Pinecone
+    capability: memory
+    adapter: app.connectors.pinecone:Pinecone
+    match: {provider: pinecone}
+    roles: [coordinator]
+  - name: box
+    label: Box
+    capability: delivery
+    adapter: app.connectors.box:Box
+    match: {provider: box}
+    roles: [coordinator]
+  - name: deepgram
+    label: Deepgram
+    capability: speech
+    adapter: app.connectors.deepgram:Deepgram
+    match: {provider: deepgram}
+    roles: [coordinator]
+    optional: true

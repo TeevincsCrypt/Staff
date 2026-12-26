@@ -1,0 +1,34 @@
+# Non-secret settings. Per-Sprite values (role, peer URLs, worker tokens, password hash)
+# live in storage/local.json, which is written after forking and is never in the checkpoint.
+llm:
+  # Tried in order. Groq's free tier allows 100 requests/day and 8,000 tokens/minute per model.
+  strong: [openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b]
+  fast: [openai/gpt-oss-20b, qwen/qwen3.8-27b, openai/gpt-oss-120b]
+  # Fact-checks use a different model from the one that wrote the draft.
+  check: [qwen/qwen3.8-27b, openai/gpt-oss-20b]
+  max_wait_seconds: 62
+research:
+  queries: 4
+  results_per_query: 6
+  max_sources: 14
+  chars_per_source: 800
+memory:
+  index: staff-memory
+  embed_model: llama-text-embed-v2
+  dimension: 1024
+  cloud: aws
+  region: us-east-1
+  min_score: 0.35
+tasks:
+  timeout_seconds: 300
+  max_attempts: 2
+approvals:
+  expire_hours: 72
+briefing:
+  automation: staff-morning-briefing
+  enabled: true
+  time: "08:00"
+  timezone: Africa/Lagos
+  request: >-
+    Prepare my morning briefing: the five most important Solana and crypto ecosystem
+    developments from the last day, the best opportunities in them, and one X post draft.

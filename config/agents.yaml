@@ -1,0 +1,15 @@
+agents:
+  coordinator:
+    name: Coordinator
+    role: Plans the work, assigns it, checks what comes back and asks for your approval.
+    prompt: coordinator.md
+  researcher:
+    name: Researcher
+    role: Searches the live web, verifies quotes against sources and fact-checks drafts.
+    prompt: researcher.md
+    kinds: [research, factcheck]
+  editor:
+    name: Editor
+    role: Turns verified research into posts, threads and briefs in your writing style.
+    prompt: editor.md
+    kinds: [draft]
