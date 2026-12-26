@@ -53,6 +53,9 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
         response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
@@ -88,7 +91,8 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
 
     @app.get("/api/session")
     async def session(request: Request):
-        return {"can_edit": bool(auth.is_writer(request)), "mode": registry.mode}
+        return {"can_edit": bool(auth.is_writer(request)), "mode": registry.mode,
+                "needs_password": not config.local().get("password_hash")}
 
     @app.post("/api/session")
     async def login(body: Login, request: Request, response: Response):
@@ -97,6 +101,17 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         response.set_cookie(auth.COOKIE, auth.new_session(), max_age=auth.DAYS * 86400, httponly=True,
                             samesite="strict", secure=request.url.hostname not in ("localhost", "127.0.0.1", "testserver"))
         return {"can_edit": True}
+
+    @app.post("/api/session/setup")
+    async def first_password(body: Login, request: Request, response: Response):
+        """The first visitor chooses the password. The Sprite URL is private at that point, so only
+        people who can sign in to the Fly.io organization reach this."""
+        if config.local().get("password_hash"):
+            raise HTTPException(409, "A password is already set.")
+        if len(body.password) < 10:
+            raise HTTPException(422, "Use at least 10 characters.")
+        auth.set_password(body.password)
+        return await login(body, request, response)
 
     @app.delete("/api/session")
     async def logout(response: Response):

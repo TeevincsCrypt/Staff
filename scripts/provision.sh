@@ -46,10 +46,14 @@ for name in "${WORKERS[@]/#/staff-}" $COORDINATOR; do sp network-policy set "$na
 rm -f "$policy"
 
 say "Schedule: morning briefing on the Coordinator only"
-sp automations create $COORDINATOR staff-morning-briefing --cron "0 8 * * *" --timezone Africa/Lagos \
+if sp automations get $COORDINATOR staff-morning-briefing >/dev/null 2>&1; then
+  echo "The schedule already exists, left as it is"
+else sp automations create $COORDINATOR staff-morning-briefing --cron "0 8 * * *" --timezone Africa/Lagos \
   --timeout 15m --after sleep_if_woken --exec -- /opt/staff/bin/staff daily-brief
+fi
 
 say "Checks"
 for name in "${WORKERS[@]/#/staff-}" $COORDINATOR; do on "$name" --no-stdin -- bash /opt/staff/scripts/health-check.sh; done
 on $COORDINATOR --no-stdin -- staff setup-memory
-echo "Next: set the dashboard password with  fly sprites exec -o $ORG -s $COORDINATOR --tty -- staff set-password"
+echo "Next: open the dashboard address below, sign in to Fly.io and choose your STAFF password."
+sp info $COORDINATOR | grep URL:

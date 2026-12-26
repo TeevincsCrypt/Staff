@@ -41,7 +41,10 @@ def numbers(text: str) -> set[str]:
             number = digits.group().rstrip(".")
             if "." in number:
                 number = number.rstrip("0").rstrip(".")
-            found.add(number + value[len(digits.group()):])
+            unit = value[len(digits.group()):]
+            if unit == "k":  # 25k and 25,000 are the same figure.
+                number, unit = str(round(float(number) * 1000)), ""
+            found.add(number + unit)
     return found
 
 
@@ -62,6 +65,9 @@ def finding_text(finding: dict) -> str:
 ADVICE = re.compile(r"\b(?:(?:consider|think about|time to|worth)\s+(?:\w+\s+){0,2}(?:buying|adding|exposure|accumulating|selling|allocating|allocation|investing|staking|shorting|longing)|(?:buy|accumulate|load up on|ape into|stack|sell|short|long)\s+(?:the dip|more|now|some|sol|btc|eth|\$[a-z]+)|price target|(?:will|could|should) (?:moon|pump|hit \$)|undervalued|don't miss out|get in early)\b", re.I)
 
 
+CALL_TO_ACTION = re.compile(r"(?:^|[.!?]\s+)(?:check|see|read|learn|watch|keep|stay|follow|explore|discover)\b[^.!?]*[.!?]?\s*$", re.I)
+
+
 def x_length(text: str) -> int:
     """X counts every link as 23 characters, and most emoji and CJK characters as two."""
     text = re.sub(r"https?://\S+", "x" * 23, text)
@@ -79,6 +85,8 @@ def format_problems(draft: dict, avoid: list[str]) -> list[str]:
                 problems.append(f"Thread post {number} is {x_length(part)} characters; X allows 280.")
     if advice := ADVICE.search(normalize(draft["text"])):
         problems.append(f"Reads as financial advice: “{advice.group()}”.")
+    if draft["format"].startswith("x_") and (ending := CALL_TO_ACTION.search(draft["text"])):
+        problems.append(f"Uses phrases the profile avoids: the call to action “{ending.group().strip('.!? ')}”. End on a fact.")
     lowered = normalize(draft["text"])
     used = [p for p in avoid if re.search(rf"(?<!\w){re.escape(normalize(p))}(?!\w)", lowered)]
     if used:

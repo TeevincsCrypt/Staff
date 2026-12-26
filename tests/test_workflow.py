@@ -5,7 +5,7 @@ import pytest
 
 from app import config, scheduler
 from app.connectors.registry import Registry
-from app.coordinator.pipeline import Coordinator, exact_counts
+from app.coordinator.pipeline import Coordinator, exact_counts, tidy
 from app.models import TaskRequest
 
 from conftest import Office
@@ -327,3 +327,30 @@ def test_requested_post_counts_win(request_, count):
     plan = {"content": [{"format": "x_post", "count": 1, "notes": ""}, {"format": "general", "count": 1, "notes": ""}]}
     after = exact_counts(plan, request_)["content"]
     assert after == ([{"format": "x_post", "count": count, "notes": ""}] if count else plan["content"])
+
+
+def test_first_visitor_chooses_the_password_once(office):
+    config.save_local({"password_hash": ""})
+
+    async def go():
+        assert (await office.guest.get("/api/session")).json()["needs_password"]
+        assert (await office.guest.post("/api/session/setup", json={"password": "short"})).status_code == 422
+        assert (await office.guest.post("/api/session/setup", json={"password": "a long password"})).status_code == 200
+        assert (await office.guest.get("/api/session")).json()["can_edit"]
+        assert (await office.guest.post("/api/session/setup", json={"password": "another password"})).status_code == 409
+    run(go())
+
+
+def test_plan_reads_naturally():
+    assert tidy("research, 2 x x_post, 1 x report") == "research, 2 X posts, 1 report"
+
+
+def test_two_posts_never_tell_the_same_story(office, fake):
+    def post(text, finding):
+        return {"format": "x_post", "text": text, "finding_ids": [finding]}
+    fake.scripts["Drafts"] = [{"drafts": [post("212 validators run it.", "F1"), post("Now on 212 validators.", "F1")]},
+                              {"drafts": [post("40 merchants in Lagos take stablecoins.", "F2")]}]
+
+    async def go():
+        assert [d["finding_ids"] for d in (await office.job())["result"]["drafts"]] == [["F1"], ["F2"]]
+    run(go())

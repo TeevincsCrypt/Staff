@@ -86,7 +86,7 @@ class Pinecone(Connector):
             return []
         return [ProposedAction(
             self.name, "upsert_memory", f"Pinecone / {self.options['index']}",
-            f"Remember {len(research)} verified findings and {len(writing)} approved drafts",
+            f"Remember {len(research)} verified finding{'s' * (len(research) != 1)} and {len(writing)} approved draft{'s' * (len(writing) != 1)}",
             {"research": research, "writing": writing})]
 
     async def execute(self, action: dict) -> dict:

@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+
+/* One accent, and it means one thing: a person is needed here. */
+@theme {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: light-dark(#f4f4f2, #161718);
+  --color-panel: light-dark(#ffffff, #1f2022);
+  --color-sunk: light-dark(#ebebe8, #2a2b2e);
+  --color-line: light-dark(#dcdcd8, #35373a);
+  --color-ink: light-dark(#1b1c1e, #ececea);
+  --color-soft: light-dark(#5b5d61, #a9abae);
+  --color-you: light-dark(#9a5300, #f0ae4e);
+  --color-you-wash: light-dark(#fdf0dc, #352a19);
+  --color-bad: light-dark(#a32a22, #f0857b);
+}
+:root { color-scheme: light dark; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+button, [role="button"], summary { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--color-you); outline-offset: 2px; }
+::placeholder { color: var(--color-soft); opacity: 1; }
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-4 text-[15px] font-medium transition-colors hover:bg-sunk disabled:opacity-50; }
+  .btn-main { @apply border-ink bg-ink text-paper hover:border-soft hover:bg-soft; }
+  .field { @apply block min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-base; }
+  .panel { @apply rounded-xl border border-line bg-panel; }
+}
+@keyframes working { 50% { opacity: 0.35; } }
+.working { animation: working 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { *, .working { animation: none; transition: none !important; } }

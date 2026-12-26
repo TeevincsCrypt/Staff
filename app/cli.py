@@ -4,7 +4,6 @@ import asyncio
 import getpass
 import json
 import os
-import secrets
 import sys
 import time
 
@@ -132,12 +131,11 @@ def main() -> int:
             from .connectors.registry import Registry
             print("Pinecone index:", asyncio.run(Registry("coordinator").capability("memory").setup()))
         case "set-password":
-            from .coordinator.auth import hash_password
+            from .coordinator.auth import set_password
             password = sys.stdin.readline().strip() if args.stdin else getpass.getpass("New dashboard password: ")
             if len(password) < 10:
                 sys.exit("Use at least 10 characters.")
-            config.save_local({"password_hash": hash_password(password),
-                               "session_secret": config.local().get("session_secret") or secrets.token_hex(32)})
+            set_password(password)
             print("Password set.")
         case "configure":
             config.save_local(json.load(sys.stdin))

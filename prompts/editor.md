@@ -14,3 +14,6 @@ Better: "$1.2B traded on it yesterday. Most of that came from one exchange that 
 (The second works because every part is a specific fact. Only write such a line if the research contains it.)
 - When you write several posts, make each take a different finding or angle.
 - `rationale`: one or two sentences on which findings support the draft and why this angle.
+
+- No em dashes. No claims of proof ("clear proof", "confirms that") unless the research uses those words.
+- One X post carries one story, with at most two figures. Choose the strongest finding; never list several.

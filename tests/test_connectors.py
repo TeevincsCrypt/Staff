@@ -74,7 +74,8 @@ def test_model_repair_and_fallback(fake):
     ("1/ Thread\n\n2/ More", "", []),
     ("Over 1,200 nodes", "1200 nodes", []),
     ("Version 1.20", "version 1.2", []),
-    ("212 validators", "about 212k validators", []),
+    ("212 validators", "about 212k validators", ["212"]),
+    ("25k staked, 1.5k nodes, 250k users", "25,000 staked, 1,500 nodes and 250,000 users", []),
     ("900 validators", "about 212 validators", ["900"]),
 ])
 def test_figures(text, evidence, expected):

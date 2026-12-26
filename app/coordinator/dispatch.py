@@ -46,9 +46,10 @@ class Dispatcher:
             return task["result"]
         limits, error = config.settings()["tasks"], "The task did not run."
         name = config.agents()[worker]["name"]
+        label = {"research": "the research", "draft": "the writing", "factcheck": "the fact-check"}.get(kind, kind)
         for attempt in range(task["attempts"] + 1, task["attempts"] + limits["max_attempts"] + 1):
             self.db.update("tasks", task["id"], state=TaskState.RUNNING, attempts=attempt, started_at=now(), error=None)
-            self.db.event("dispatched", f"Coordinator assigned {kind} to {name}" + (f" (attempt {attempt})" if attempt > 1 else ""),
+            self.db.event("dispatched", f"Coordinator assigned {label} to {name}" + (f" (attempt {attempt})" if attempt > 1 else ""),
                           job_id, data={"task_id": task["id"], "worker": worker})
             retryable = True
             try:
@@ -59,7 +60,7 @@ class Dispatcher:
                 outcome = await self._wait(worker, accepted["key"], limits["timeout_seconds"])
                 if outcome["state"] == TaskState.COMPLETED:
                     self.db.update("tasks", task["id"], state=TaskState.COMPLETED, result=outcome["result"], finished_at=now())
-                    self.db.event("task_completed", f"{name} finished {kind}", job_id, agent=worker,
+                    self.db.event("task_completed", f"{name} finished {label}", job_id, agent=worker,
                                   data={"task_id": task["id"], "runner": accepted["runner"]})
                     return outcome["result"]
                 error, retryable = outcome["error"], bool(outcome["retryable"])
@@ -74,7 +75,7 @@ class Dispatcher:
                 break
             await asyncio.sleep(self.poll)
         self.db.update("tasks", task["id"], state=TaskState.FAILED, error=error, finished_at=now())
-        self.db.event("task_failed", f"{name} could not finish {kind}: {error}", job_id, agent=worker)
+        self.db.event("task_failed", f"{name} could not finish {label}: {error}", job_id, agent=worker)
         raise StepFailed(error)
 
     async def _wait(self, worker: str, key: str, timeout: float) -> dict:

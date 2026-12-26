@@ -23,6 +23,11 @@ def hash_password(password: str) -> str:
     return salt.hex() + ":" + hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
 
 
+def set_password(password: str) -> None:
+    config.save_local({"password_hash": hash_password(password),
+                       "session_secret": config.local().get("session_secret") or secrets.token_hex(32)})
+
+
 def check_password(password: str) -> bool:
     stored = config.local().get("password_hash")
     if not stored:

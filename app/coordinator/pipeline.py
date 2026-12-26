@@ -16,6 +16,15 @@ from .dispatch import Dispatcher, StepFailed
 
 
 MAX_ROUNDS = 3
+def tidy(steps: str) -> str:
+    text = re.sub(r"(\d) x (\w+)", lambda m: f"{m[1]} {m[2].replace('_', ' ')}{'s' if m[1] != '1' else ''}", steps)
+    return re.sub(r"\bx (post|thread)", r"X \1", text)
+
+
+def count_of(items: list, noun: str) -> str:
+    return f"{len(items)} {noun}{'' if len(items) == 1 else 's'}"
+
+
 COUNTS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 X_POSTS = re.compile(r"\b(a|an|one|two|three|four|five|[1-5])\s+(?:[\w-]+\s+){0,4}?(?:x|twitter)[\s/]+(?:twitter\s+)?posts?\b|"
                      r"\b(a|one|two|three|four|five|[1-5])\s+(?:[\w-]+\s+){0,3}?tweets?\b", re.I)
@@ -133,7 +142,7 @@ class Coordinator:
         steps = (["research"] if plan["needs_research"] else []) + [f"{c['count']} x {c['format']}" for c in plan["content"]]
         if not steps:
             raise StepFailed("The request did not ask for research or content.")
-        self.db.event("planned", f"Coordinator planned: {', '.join(steps).replace('_', ' ')}", job_id)
+        self.db.event("planned", f"Coordinator planned: {tidy(', '.join(steps))}", job_id)
 
         topic = plan["research_topic"] or plan["objective"]
         recalled = await self._own(job_id, "recall", "Look up related memories", lambda: self._recall(job_id, topic))
@@ -202,6 +211,10 @@ class Coordinator:
                 break
             for i, draft, check in zip(todo, written, checked["checks"]):
                 self._judge(draft, check, findings, profile, checked["model_checked"])
+                others = [d for j, d in enumerate(drafts) if d and j != i and slots[j]["format"] == slots[i]["format"]]
+                if len(findings) > len(slots) and any(set(d["finding_ids"]) == set(draft["finding_ids"]) for d in others):
+                    used = sorted({f for d in others for f in d["finding_ids"]})
+                    draft["blocking"].append(f"Covers the same story as another draft. Use a finding other than {', '.join(used)}")
                 old = drafts[i]
                 # Never replace a usable draft with one that cannot be used.
                 if old is None or old["blocking"] or not draft["blocking"]:
@@ -246,7 +259,7 @@ class Coordinator:
         for file in files:
             self.db.insert("deliverables", **{k: v for k, v in file.items() if k != "encoding"})
         shown = [{k: v for k, v in d.items() if k != "blocking"} for d in drafts]
-        self.db.event("validated", f"Coordinator validated {len(findings)} findings and {len(drafts)} drafts", job_id)
+        self.db.event("validated", f"Coordinator validated {count_of(findings, 'finding')} and {count_of(drafts, 'draft')}", job_id)
 
         actions = self.registry.propose(Package(job_id, title, job["source"], now(), files, findings, shown))
         self.db.update("jobs", job_id, state=JobState.AWAITING_APPROVAL if actions else JobState.COMPLETED,
