@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { ReactNode, useState } from "react";
 import { JobDetail, JobState, safeUrl } from "@/lib/api";
+import { Icon, IconName } from "./art";
 
 const LABELS: Record<string, string> = {
   PENDING: "Waiting", RUNNING: "Working", AWAITING_APPROVAL: "Needs approval", APPROVED: "Delivering", COMPLETED: "Completed",
@@ -11,12 +12,11 @@ const LABELS: Record<string, string> = {
 };
 
 export function Status({ value, label }: { value: string; label?: string }) {
-  const you = ["AWAITING_APPROVAL", "PENDING_APPROVAL"].includes(value);
-  const bad = ["FAILED", "error"].includes(value);
-  const busy = ["RUNNING", "working"].includes(value);
+  const dot = ["AWAITING_APPROVAL", "PENDING_APPROVAL", "demo"].includes(value) ? "bg-sun" : ["FAILED", "error"].includes(value) ? "bg-red"
+    : ["RUNNING", "working", "APPROVED"].includes(value) ? "bg-plum working" : ["COMPLETED", "connected", "idle"].includes(value) ? "bg-plum" : "border border-soft";
   return (
-    <span className={`inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium ${you ? "text-you" : bad ? "text-bad" : busy ? "" : "text-soft"}`}>
-      <span aria-hidden className={`size-2 rounded-full bg-current ${busy ? "working" : ""}`} />
+    <span className="inline-flex items-center gap-2 bg-card px-2.5 py-1 text-sm font-medium whitespace-nowrap text-ink">
+      <span aria-hidden className={`size-2 rounded-full ${dot}`} />
       {label ?? LABELS[value] ?? value}
     </span>
   );
@@ -24,11 +24,11 @@ export function Status({ value, label }: { value: string; label?: string }) {
 
 export function Page({ title, lead, action, children }: { title: string; lead?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-line pb-6">
         <div className="min-w-0 max-w-2xl">
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight text-balance break-words sm:text-4xl">{title}</h1>
-          {lead && <div className="mt-2 text-soft">{lead}</div>}
+          <h1 className="text-4xl leading-[1.05] text-balance break-words sm:text-5xl">{title}</h1>
+          {lead && <div className="mt-3 text-[17px] text-soft">{lead}</div>}
         </div>
         {action}
       </header>
@@ -40,20 +40,16 @@ export function Page({ title, lead, action, children }: { title: string; lead?: 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-10 first:mt-0">
-      <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">{title}</h2>{action}
-      </div>
+      <div className="mb-4 flex items-center justify-between gap-4"><h2 className="text-2xl">{title}</h2>{action}</div>
       {children}
     </section>
   );
 }
 
-export const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-xl border border-dashed border-line px-5 py-8 text-soft">{children}</p>
-);
+export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-line px-5 py-8 text-soft">{children}</p>;
 
 export const Problem = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="my-4 rounded-lg border border-bad/40 px-4 py-3 text-bad">{children}</p>
+  <p role="alert" className="my-4 flex gap-3 bg-sand px-4 py-3"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-red" /><span className="min-w-0 break-words">{children}</span></p>
 );
 
 export function Loading({ error }: { error: string | null }) {
@@ -62,11 +58,11 @@ export function Loading({ error }: { error: string | null }) {
 
 export function Out({ href, children }: { href?: string; children: ReactNode }) {
   const url = safeUrl(href);
-  return url ? <a className="underline decoration-line underline-offset-4 hover:decoration-ink" href={url} target="_blank" rel="noreferrer noopener">{children}</a> : <>{children}</>;
+  return url ? <a className="link" href={url} target="_blank" rel="noreferrer noopener">{children}</a> : <>{children}</>;
 }
 
 export const TextLink = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Link href={href} className="text-sm font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{children}</Link>
+  <Link href={href} className="text-sm font-medium link">{children}</Link>
 );
 
 export function CopyButton({ text }: { text: string }) {
@@ -90,53 +86,73 @@ export function useAction() {
   return { busy, error, run };
 }
 
-type Stop = { name: string; note: string; state: "done" | "now" | "you" | "next" | "bad" };
+type Stop = { name: string; icon: IconName; what: string; note: string; state: "done" | "now" | "you" | "next" | "bad" };
 
 function stops(job: JobDetail): Stop[] {
   const over: JobState[] = ["FAILED", "CANCELLED"];
-  const desk = (name: string, worker: string, kinds: string[], idle: string): Stop => {
+  const desk = (name: string, icon: IconName, what: string, worker: string, kinds: string[], idle: string): Stop => {
+    const base = { name, icon, what };
     const tasks = job.tasks.filter((t) => t.worker === worker && kinds.includes(t.kind));
     const last = tasks.at(-1);
-    if (!last) return { name, note: over.includes(job.state) ? "Not reached" : idle, state: "next" };
-    if (tasks.some((t) => t.state === "FAILED")) return { name, note: "Could not finish", state: "bad" };
+    if (!last) return { ...base, note: over.includes(job.state) ? "Not reached" : idle, state: "next" };
+    if (tasks.some((t) => t.state === "FAILED")) return { ...base, note: "Could not finish", state: "bad" };
     const place = tasks.find((t) => t.runner?.sprite)?.runner?.sprite ?? (job.mode === "demo" ? "Sample data" : "Local service");
-    return last.state === "COMPLETED" ? { name, note: place, state: "done" } : { name, note: "Working now", state: "now" };
+    return last.state === "COMPLETED" ? { ...base, note: place, state: "done" } : { ...base, note: "Working now", state: "now" };
   };
   const approval = job.approval?.status;
   const sent = job.approval?.actions ?? [];
+  const you = { name: "You", icon: "approvals" as const, what: "Read it, then approve or reject." };
+  const out = { name: "Delivered", icon: "box" as const, what: "Saves files and memories." };
   return [
-    desk("Coordinator", "coordinator", ["plan", "recall"], "Up next"),
-    desk("Researcher", "researcher", ["research"], "Waiting"),
-    desk("Editor", "editor", ["draft"], "Waiting"),
-    !approval ? { name: "You", note: "Approve or reject", state: "next" }
-      : approval === "PENDING_APPROVAL" ? { name: "You", note: "Your decision", state: "you" }
-      : { name: "You", note: approval === "APPROVED" ? "Approved" : approval === "REJECTED" ? "Rejected" : "Expired", state: approval === "APPROVED" ? "done" : "bad" },
-    job.state === "COMPLETED" && approval ? { name: "Delivered", note: job.mode === "demo" ? "Simulated" : [...new Set(sent.map((a) => a.connector === "box" ? "Box" : "Pinecone"))].join(" and "), state: "done" }
-      : job.state === "APPROVED" ? (sent.some((a) => a.status === "FAILED") ? { name: "Delivered", note: "Still waiting", state: "bad" } : { name: "Delivered", note: "Sending now", state: "now" })
-      : { name: "Delivered", note: "Only after approval", state: "next" },
+    desk("Coordinator", "plan", "Plans the job and recalls memories.", "coordinator", ["plan", "recall"], "Up next"),
+    desk("Researcher", "search", "Searches the web, checks quotes.", "researcher", ["research"], "Waiting"),
+    desk("Editor", "pen", "Writes from the findings only.", "editor", ["draft"], "Waiting"),
+    !approval ? { ...you, note: "Later", state: "next" }
+      : approval === "PENDING_APPROVAL" ? { ...you, note: "Your decision", state: "you" }
+      : { ...you, note: approval === "APPROVED" ? "Approved" : approval === "REJECTED" ? "Rejected" : "Expired", state: approval === "APPROVED" ? "done" : "bad" },
+    job.state === "COMPLETED" && approval ? { ...out, note: job.mode === "demo" ? "Simulated" : [...new Set(sent.map((a) => a.connector === "box" ? "Box" : "Pinecone"))].join(" and "), state: "done" }
+      : job.state === "APPROVED" ? (sent.some((a) => a.status === "FAILED") ? { ...out, note: "Still waiting", state: "bad" } : { ...out, note: "Sending now", state: "now" })
+      : { ...out, note: "Only after approval", state: "next" },
   ];
 }
 
-/** The handoff between desks: where this job is, and which Sprite did each part. */
-export function DeskLine({ job }: { job: JobDetail }) {
+function Tile({ stop }: { stop: Stop }) {
+  const look = { done: "border-ink bg-sand", now: "border-plum bg-plum text-milk", you: "border-night bg-sun text-night", bad: "border-ink bg-card", next: "border-line bg-paper text-soft" }[stop.state];
   return (
-    <ol className="grid sm:grid-cols-5" aria-label="Progress">
-      {stops(job).map((s, i, all) => (
-        <li key={s.name} className="relative flex gap-4 pb-5 last:pb-0 sm:block sm:pb-0 sm:pr-4">
-          {i < all.length - 1 && (
-            <span aria-hidden className={`absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-0.5 sm:left-6 sm:top-[11px] sm:h-0.5 sm:w-[calc(100%-1.5rem)] ${all[i + 1].state === "next" ? "bg-line" : "bg-ink"}`} />
-          )}
-          <span aria-hidden className={`relative grid size-6 shrink-0 place-items-center rounded-full border-2 text-xs font-bold ${
-            s.state === "done" ? "border-ink bg-ink text-paper" : s.state === "now" ? "border-ink bg-panel" : s.state === "you" ? "border-you bg-you text-panel"
-              : s.state === "bad" ? "border-bad bg-panel text-bad" : "border-line bg-panel"}`}>
-            {s.state === "done" ? "✓" : s.state === "now" ? <span className="working size-2.5 rounded-full bg-ink" /> : s.state === "bad" ? "!" : ""}
-          </span>
-          <div className="min-w-0 sm:mt-3">
-            <div className={`font-semibold ${s.state === "next" ? "text-soft" : s.state === "you" ? "text-you" : ""}`}>{s.name}</div>
-            <div className="text-sm text-soft break-words">{s.note}</div>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <span className={`relative grid size-11 shrink-0 place-items-center border ${look}`}>
+      <Icon name={stop.icon} className={`size-5 ${stop.state === "now" ? "working" : ""}`} />
+      {(stop.state === "done" || stop.state === "bad") && (
+        <span aria-hidden className={`absolute -bottom-2 left-1/2 grid size-4 -translate-x-1/2 place-items-center rounded-full border border-night text-[10px] font-bold ${stop.state === "done" ? "bg-plum text-milk" : "bg-red text-milk"}`}>{stop.state === "done" ? "✓" : "!"}</span>
+      )}
+    </span>
+  );
+}
+
+/** The handoff between desks: where this job is, and which Sprite did each part. `tall` adds descriptions. */
+export function DeskLine({ job, tall = false }: { job: JobDetail; tall?: boolean }) {
+  const all = stops(job);
+  const done = all.filter((s) => s.state === "done").length;
+  return (
+    <>
+      {tall && (
+        <div className="mb-6 flex items-center gap-3">
+          <div className="h-1.5 flex-1 bg-sand" role="progressbar" aria-label="Steps finished" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={done}><div className="h-full bg-plum transition-[width]" style={{ width: `${(done / all.length) * 100}%` }} /></div>
+          <span className="text-sm font-medium tabular-nums">{done} of {all.length}</span>
+        </div>
+      )}
+      <ol className={tall ? "" : "grid sm:grid-cols-5"} aria-label="Progress">
+        {all.map((s, i) => (
+          <li key={s.name} className={`relative flex gap-4 pb-5 last:pb-0 ${tall ? "items-center" : "sm:block sm:pr-4 sm:pb-0"}`}>
+            {i < all.length - 1 && <span aria-hidden className={`absolute left-[21px] w-0.5 ${tall ? "top-[calc(50%+0.75rem)] h-1/2" : "top-11 h-[calc(100%-2.75rem)] sm:top-[21px] sm:left-11 sm:h-0.5 sm:w-[calc(100%-2.75rem)]"} ${all[i + 1].state === "next" ? "bg-line" : "bg-plum"}`} />}
+            <Tile stop={s} />
+            <div className={`min-w-0 flex-1 ${tall ? "grid gap-x-6 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center" : "sm:mt-4"}`}>
+              <div className={`text-[17px] font-medium ${s.state === "next" ? "text-soft" : ""}`}>{s.name}</div>
+              {tall && <div className="hidden text-sm text-soft sm:block">{s.what}</div>}
+              <div className={`text-sm break-words ${s.state === "you" ? "font-medium" : "text-soft"}`}>{s.note}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }

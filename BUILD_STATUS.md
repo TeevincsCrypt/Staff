@@ -1,6 +1,6 @@
 # Build status
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 ## Working and verified live on Fly.io
 
@@ -13,6 +13,8 @@ Updated: 2026-12-26
 | Changing the schedule from the app | Time, pause and resume tested live; time zone kept |
 | Isolation | `scripts/live-check.sh`: 9 of 9 passed |
 | Connector health | Groq, Tavily, Pinecone, Box connected. Pinecone index created |
+| Approving a delivery | The owner approved a real job from the dashboard on December 27: 6 memories saved to Pinecone and 2 files to Box |
+| Landing page and dashboard | Served by the Coordinator at `/` and `/today/`. Checked in light, dark and phone sizes with real data |
 | Rejecting a delivery | Tested live; nothing was sent |
 | Repeat provisioning | `provision.sh` run twice in a row successfully |
 
@@ -23,8 +25,7 @@ Updated: 2026-12-26
 
 ## Not verified yet
 
-- **Saving to Box and Pinecone live.** Built and tested against a simulated gateway, but no real write has happened, because it needs the owner's approval. Recalling memories in a live job depends on this too.
-- Opening the dashboard through its public address in a browser. It was tested from inside the Sprite and locally.
+- Recalling stored memories in a live job. The first memories were saved on December 27; no job has run since.
 - Deepgram audio: adapter only, no connector, never run live.
 - A rebuild from nothing with the final code. The three scripts each succeeded, but the golden checkpoint holds the first version of the code; `deploy.sh` brought the Sprites up to date.
 
@@ -35,4 +36,4 @@ Updated: 2026-12-26
 
 ## Next action
 
-Open the dashboard, choose a password, review the waiting delivery and approve it. Then check the files in Box.
+Record the video with DEMO.md. Decide whether to make the site public for judges (see DEPLOYMENT.md), then submit.

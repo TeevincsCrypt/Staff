@@ -28,8 +28,8 @@
 
 ## Checklist
 
-- [ ] Approve one live delivery and check the files in Box
+- [x] Approve one live delivery (December 27)
 - [ ] Record the video
-- [ ] Merge the code into `main` so the repository link shows it
+- [x] Merge the code into `main`
 - [ ] Post, tagging @flydotio
 - [ ] Submit before midnight PST on Friday, January 1, 2027

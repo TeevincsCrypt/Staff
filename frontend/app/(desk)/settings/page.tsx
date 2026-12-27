@@ -52,7 +52,7 @@ function Form({ saved, schedule }: { saved: Preferences; schedule: Schedule }) {
       </Section>
       <Section title="Morning briefing">
         <div className="panel space-y-6 p-5 sm:p-6">
-          <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" className="size-5 accent-ink" checked={prefs.briefing.enabled} onChange={(e) => brief({ enabled: e.target.checked })} />Run every day</label>
+          <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" className="size-5 accent-plum" checked={prefs.briefing.enabled} onChange={(e) => brief({ enabled: e.target.checked })} />Run every day</label>
           <div className="grid gap-6 sm:grid-cols-2">
             <Field id="time" label="Time"><input id="time" type="time" required className="field" value={prefs.briefing.time} onChange={(e) => brief({ time: e.target.value })} /></Field>
             <Field id="zone" label="Time zone"><select id="zone" className="field" value={prefs.briefing.timezone} onChange={(e) => brief({ timezone: e.target.value })}>

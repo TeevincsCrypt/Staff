@@ -16,10 +16,10 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   });
 
   return (
-    <article className={`panel overflow-hidden ${open ? "border-you" : ""}`}>
+    <article className={`panel overflow-hidden ${open ? "border-2 border-sun" : ""}`}>
       <header className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5">
-        <h3 className="min-w-0 font-semibold break-words">{approval.summary}</h3>
-        <Status value={approval.status} label={approval.status === "APPROVED" ? "Approved" : undefined} />
+        <h3 className="min-w-0 text-xl font-medium break-words">{approval.summary}</h3>
+        <Status value={approval.status === "APPROVED" ? "COMPLETED" : approval.status} label={approval.status === "APPROVED" ? "Approved" : undefined} />
       </header>
       <p className="px-5 pt-1 text-sm text-soft">
         {open ? `Requested ${when(approval.created_at)}. Expires ${when(approval.expires_at)}. No answer means nothing is sent.`
@@ -38,9 +38,9 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
                       : <span className={a.status === "FAILED" ? "text-bad" : "text-soft"}>{open ? "See exact content" : LINE[a.status] ?? a.status}</span>}
                   </span>
                 </summary>
-                {a.payload.content && a.payload.encoding !== "hex" && <pre className="mb-4 max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-sunk p-4 font-sans text-sm break-words">{a.payload.content}</pre>}
+                {a.payload.content && a.payload.encoding !== "hex" && <pre className="mb-4 max-h-96 overflow-auto whitespace-pre-wrap bg-card p-4 font-sans text-sm break-words">{a.payload.content}</pre>}
                 {a.payload.encoding === "hex" && <p className="mb-4 text-sm text-soft">Audio file. Listen to it from Files before you approve.</p>}
-                {!!saved.length && <ul className="mb-4 list-disc space-y-2 rounded-lg bg-sunk py-4 pl-9 pr-4 text-sm">{saved.map((s) => <li key={s.text}>{s.text}</li>)}</ul>}
+                {!!saved.length && <ul className="mb-4 list-disc space-y-2 bg-card py-4 pl-9 pr-4 text-sm">{saved.map((s) => <li key={s.text}>{s.text}</li>)}</ul>}
               </details>
               {a.error && <p className="pb-3 text-sm text-bad">{a.error}</p>}
             </li>
@@ -48,20 +48,20 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
         })}
       </ul>
       {open && (
-        <div className="border-t border-line bg-you-wash px-5 py-4">
+        <div className="border-t border-line bg-sun px-5 py-4 text-night">
           {rejecting ? (
             <form onSubmit={(e) => { e.preventDefault(); decide("reject"); }}>
               <label htmlFor={`reason-${approval.id}`} className="font-medium">Why? (optional)</label>
-              <input id={`reason-${approval.id}`} className="field mt-1" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <input id={`reason-${approval.id}`} className="field mt-1 border-night bg-milk text-night" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
               <div className="mt-3 flex flex-wrap gap-3">
-                <button className="btn" disabled={busy}>Reject and send nothing</button>
+                <button className="btn border-night bg-night text-milk" disabled={busy}>Reject and send nothing</button>
                 <button type="button" className="btn border-transparent bg-transparent" onClick={() => setRejecting(false)}>Go back</button>
               </div>
             </form>
           ) : (
             <div className="flex flex-wrap gap-3">
-              <button className="btn btn-main" disabled={busy} onClick={() => decide("approve")}>Approve {approval.actions.length === 1 ? "this action" : `all ${approval.actions.length} actions`}</button>
-              <button className="btn" disabled={busy} onClick={() => setRejecting(true)}>Reject</button>
+              <button className="btn border-night bg-night text-milk hover:border-plum hover:bg-plum" disabled={busy} onClick={() => decide("approve")}>Approve {approval.actions.length === 1 ? "this action" : `all ${approval.actions.length} actions`}</button>
+              <button className="btn border-night bg-transparent hover:bg-milk" disabled={busy} onClick={() => setRejecting(true)}>Reject</button>
             </div>
           )}
           {error && <Problem>{error}</Problem>}

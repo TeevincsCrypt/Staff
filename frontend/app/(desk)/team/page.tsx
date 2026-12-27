@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { Badge } from "@/components/badge";
 import { Empty, Loading, Page, Problem, Section, Status, TextLink, useAction } from "@/components/ui";
 import { Agent, api, changed, seconds, useData, when } from "@/lib/api";
 
@@ -12,18 +13,19 @@ function Team() {
   return (
     <Page title="Team" lead="Three agents, each on its own Fly.io Sprite, all forked from the same golden checkpoint.">
       {!data ? <Loading error={error} /> : (
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           {data.map((a) => (
-            <Link key={a.id} href={`/team/?id=${a.id}`} className="panel flex flex-col p-6 transition-colors hover:border-ink">
-              <Status value={a.status} />
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight">{a.name}</h2>
-              <p className="mt-2 mb-6 text-soft">{a.role}</p>
-              <dl className="mt-auto space-y-2 border-t border-line pt-4 text-sm">
-                {[["Now", a.current_task ? a.current_task.title || a.current_task.objective : "Nothing assigned"], ["Last active", when(a.last_active)],
-                  ["Tasks", `${a.completed} finished, ${a.failed} failed`], ["Runs on", a.runner?.sprite ?? "Not seen yet"]].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4"><dt className="shrink-0 text-soft">{k}</dt><dd className="min-w-0 truncate text-right">{v}</dd></div>
-                ))}
-              </dl>
+            <Link key={a.id} href={`/team/?id=${a.id}`} className="group flex flex-col">
+              <div className="panel aspect-[4/5] p-4 pb-0 sm:p-6 sm:pb-0"><div className="h-full transition-transform group-hover:-translate-y-1"><Badge who={a.id} name={a.name}>{a.runner?.sprite ?? "Not seen yet"}</Badge></div></div>
+              <div className="panel flex flex-1 flex-col p-4 sm:p-6">
+                <div><Status value={a.status} /></div>
+                <p className="mt-4 mb-5">{a.role}</p>
+                <dl className="mt-auto space-y-2 border-t border-line pt-4 text-sm">
+                  {[["Now", a.current_task ? a.current_task.title || a.current_task.objective : "Nothing assigned"], ["Last active", when(a.last_active)], ["Tasks", `${a.completed} finished, ${a.failed} failed`]].map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-4"><dt className="shrink-0 text-soft">{k}</dt><dd className="min-w-0 truncate text-right">{v}</dd></div>
+                  ))}
+                </dl>
+              </div>
             </Link>
           ))}
         </div>
@@ -47,7 +49,7 @@ function Member({ id }: { id: string }) {
       {a.current_task && <p className="mt-5"><strong className="font-medium">Working on:</strong> <Link className="underline underline-offset-4" href={`/jobs/?id=${a.current_task.job_id}`}>{a.current_task.title || a.current_task.objective}</Link></p>}
       <div className="mt-10"><Section title="Recent work" action={<TextLink href="/team/">Whole team</TextLink>}>
         {a.tasks?.length ? <ul className="panel divide-y divide-line">{a.tasks.map((t) => (
-          <li key={t.id}><Link href={`/jobs/?id=${t.job_id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3 hover:bg-sunk">
+          <li key={t.id}><Link href={`/jobs/?id=${t.job_id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3 hover:bg-card/60">
             <span className="min-w-0 flex-1 basis-60"><span className="block font-medium first-letter:uppercase">{t.kind === "factcheck" ? "fact-check" : t.kind}: {t.title || t.objective}</span>
               <span className="text-sm text-soft">{when(t.started_at)}, {seconds(t.started_at, t.finished_at)}{t.attempts > 1 ? `, ${t.attempts} tries` : ""}</span>
               {t.error && <span className="block text-sm text-bad">{t.error}</span>}</span><Status value={t.state} /></Link></li>

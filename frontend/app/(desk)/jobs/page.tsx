@@ -13,12 +13,12 @@ const words = (s: string) => s.replace(/_/g, " ").replace(/^x\b/, "X");
 function List() {
   const { data, error } = useData<Job[]>("/jobs", (l) => l.some(isActive));
   return (
-    <Page title="Jobs" action={<Link href="/" className="btn btn-main">New job</Link>}>
+    <Page title="Jobs" action={<Link href="/today/" className="btn btn-main">New job</Link>}>
       {!data ? <Loading error={error} /> : !data.length ? <Empty>No jobs yet.</Empty> : (
         <ul className="panel divide-y divide-line">
           {data.map((j) => (
             <li key={j.id}>
-              <Link href={`/jobs/?id=${j.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 hover:bg-sunk">
+              <Link href={`/jobs/?id=${j.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 hover:bg-card/60">
                 <span className="min-w-0 flex-1 basis-64"><span className="font-medium break-words">{jobName(j)}</span>
                   <span className="block text-sm text-soft">{when(j.created_at)}{j.source === "schedule" ? ", scheduled" : ""}{j.finished_at ? `, took ${seconds(j.started_at, j.finished_at)}` : ""}</span></span>
                 <Status value={j.state} />
@@ -45,7 +45,7 @@ function Detail({ id }: { id: string }) {
       action={isActive(job) ? <button className="btn" disabled={act.busy} onClick={() => post("cancel")}>Cancel job</button>
         : stuck ? <button className="btn btn-main" disabled={act.busy} onClick={() => post("retry-delivery")}>Try delivery again</button> : <Status value={job.state} />}>
       {act.error && <Problem>{act.error}</Problem>}
-      <div className="panel p-5 sm:p-6"><DeskLine job={job} /></div>
+      <div className="border border-line p-5 sm:p-6"><DeskLine job={job} /></div>
       {job.error && (job.state === "CANCELLED" ? <p className="mt-4 text-soft">{job.error}</p> : <Problem>{job.error}</Problem>)}
 
       {job.approval?.status === "PENDING_APPROVAL" && <div className="mt-10"><Section title="Needs your decision"><ApprovalCard approval={job.approval} /></Section></div>}
@@ -58,9 +58,9 @@ function Detail({ id }: { id: string }) {
                 <div className="flex items-center justify-between gap-3 text-sm text-soft"><span>{words(d.format)}, {d.text.length} characters</span><CopyButton text={d.text} /></div>
                 <p className="mt-3 whitespace-pre-wrap text-lg leading-snug break-words">{d.text}</p>
                 <div className="mt-auto pt-4 text-sm text-soft">
-                  {!!d.finding_ids.length && <p>Based on {d.finding_ids.map((f, n) => <span key={f}>{n > 0 && ", "}<a href={`#${f}`} className="underline decoration-line underline-offset-4">{f}</a></span>)}</p>}
+                  {!!d.finding_ids.length && <p>Based on {d.finding_ids.map((f, n) => <span key={f}>{n > 0 && ", "}<a href={`#${f}`} className="link">{f}</a></span>)}</p>}
                   {d.rationale && <p className="mt-1">{d.rationale}</p>}
-                  {d.flags.map((f) => <p key={f} className="mt-2 font-medium text-you">{f}</p>)}
+                  {d.flags.map((f) => <p key={f} className="mt-3 flex gap-2 font-medium text-ink"><span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-sun" /><span className="min-w-0">{f}</span></p>)}
                 </div>
               </article>
             ))}
@@ -78,7 +78,7 @@ function Detail({ id }: { id: string }) {
                 <div className="min-w-0"><h3 className="font-semibold"><span className="text-soft">{f.id}</span> {f.title}</h3><p className="mt-1">{f.summary}</p>
                   {f.evidence && <blockquote className="mt-3 border-l-2 border-line pl-4 text-[15px] text-soft">{f.evidence}</blockquote>}</div>
                 <div className="text-sm text-soft">
-                  <p className={f.verified ? "font-medium text-ink" : "font-medium text-you"}>{f.verified ? "Quote found in the source" : "Quote not found in the source"}</p>
+                  <p className={f.verified ? "font-medium text-violet" : "font-medium text-bad"}>{f.verified ? "Quote found in the source" : "Quote not found in the source"}</p>
                   <p className="first-letter:uppercase">{f.kind}, {Math.round(f.confidence * 100)}% confidence</p>
                   {f.event_date && <p>Happened {f.event_date}</p>}
                   {f.sources.map((s) => <p key={s.url} className="mt-1 break-words"><Out href={s.url}>{s.title}</Out>{s.published && <span className="block">Published {day(s.published)}</span>}</p>)}
@@ -106,7 +106,7 @@ function Detail({ id }: { id: string }) {
         </ol>
       </Section></div>
 
-      {!!job.tasks.length && <details className="mt-10"><summary className="min-h-11 font-medium">Task log, with the Sprite that ran each step</summary>
+      {!!job.tasks.length && <details className="mt-10"><summary className="link min-h-11 font-medium">Task log, with the Sprite that ran each step</summary>
         <div className="overflow-x-auto"><table className="mt-2 w-full min-w-[34rem] text-left text-sm">
           <thead className="text-soft"><tr>{["Task", "Ran on", "Result", "Tries", "Took"].map((h) => <th key={h} className="border-b border-line py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
           <tbody>{job.tasks.map((t) => <tr key={t.id}><td className="border-b border-line py-2 pr-4">{t.step}</td><td className="border-b border-line py-2 pr-4">{t.runner?.sprite ?? t.worker}</td><td className="border-b border-line py-2 pr-4"><Status value={t.state} /></td><td className="border-b border-line py-2 pr-4 tabular-nums">{t.attempts}</td><td className="border-b border-line py-2 tabular-nums">{seconds(t.started_at, t.finished_at)}</td></tr>)}</tbody>

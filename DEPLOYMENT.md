@@ -13,7 +13,7 @@ bash scripts/provision.sh              # roles, services, grants, firewall, sche
 bash scripts/live-check.sh             # read-only proof that isolation and connectors work
 ```
 
-Open the URL that `provision.sh` prints, sign in to Fly.io and choose your STAFF password.
+The landing page is at `/` and the dashboard at `/today/`. Open the URL that `provision.sh` prints, sign in to Fly.io and choose your STAFF password.
 
 On the Free plan `staff-coordinator` doubles as the template, so the golden checkpoint is taken **before** it gets a role, tokens or a schedule. With room for a fourth Sprite, `export GOLDEN=staff-golden` first.
 
@@ -29,7 +29,7 @@ On the Free plan `staff-coordinator` doubles as the template, so the golden chec
 
 ## Showing it to judges
 
-The URL is private by default. To let anyone **look** (not change anything), set your password first, then:
+The URL is private by default. This covers the landing page too. To let anyone **look** (not change anything), set your password first, then:
 
 ```bash
 fly sprites config update -o $STAFF_ORG -s staff-coordinator --url-auth public

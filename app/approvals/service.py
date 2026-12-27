@@ -14,6 +14,11 @@ class ApprovalError(Exception):
     pass
 
 
+def done(summary: str) -> str:
+    """The proposal's wording, once it has happened."""
+    return summary.replace("Save ", "Saved ", 1).replace("Remember ", "Remembered ", 1)
+
+
 def fingerprint(payload: dict) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
@@ -108,7 +113,7 @@ class Approvals:
                 self.db.event("delivery_failed", f"{label}: {message}", job_id)
             else:
                 self.db.update("actions", action["id"], status=ActionState.DONE, result=result, executed_at=now())
-                self.db.event("delivered", f"{action['summary']} ({label}{', simulated' if result.get('simulated') else ''})",
+                self.db.event("delivered", f"{done(action['summary'])} ({label}{', simulated' if result.get('simulated') else ''})",
                               job_id, data=result)
         left = self.db.one("SELECT count(*) AS n FROM actions WHERE job_id = ? AND status NOT IN (?, ?)",
                            job_id, ActionState.DONE, ActionState.CANCELLED)["n"]

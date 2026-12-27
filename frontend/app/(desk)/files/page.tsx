@@ -8,7 +8,7 @@ const KIND: Record<string, string> = { report: "Research report", content: "Draf
 export function FileRow({ file }: { file: Deliverable }) {
   const d = file.delivery;
   const box = d?.simulated ? "Simulated" : d?.url ? <Out href={d.url}>Open in Box</Out> : d?.status === "FAILED" ? <span className="text-bad">Not in Box yet</span>
-    : file.approval === "PENDING_APPROVAL" ? <span className="text-you">Waiting for approval</span> : file.approval === "REJECTED" ? "Rejected, kept here" : file.approval === "EXPIRED" ? "Expired, kept here" : "Not in Box";
+    : file.approval === "PENDING_APPROVAL" ? <span className="font-medium">Waiting for approval</span> : file.approval === "REJECTED" ? "Rejected, kept here" : file.approval === "EXPIRED" ? "Expired, kept here" : "Not in Box";
   return (
     <li className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
