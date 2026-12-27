@@ -36,3 +36,19 @@ fly sprites config update -o $STAFF_ORG -s staff-coordinator --url-auth public
 ```
 
 Everyone with the link can then read every job, draft and report. Visits also wake the Sprite, which uses credit. Set it back with `--url-auth sprite`.
+
+## A nicer address (optional)
+
+Fly.io's documentation shows no custom domains for Sprites, so `front-door/` is a small Fly.io app that forwards visitors to the Coordinator. It stores nothing. The Sprite URL must be public for it to work, and making the Sprite private closes this address too.
+
+Change `app` in `front-door/fly.toml` and the address in `front-door/Caddyfile` to your own, then:
+
+```bash
+cd front-door && fly deploy --ha=false
+```
+
+To add a domain you own, run this and create the DNS records it prints:
+
+```bash
+fly certs add yourdomain.com -a YOUR_APP
+```

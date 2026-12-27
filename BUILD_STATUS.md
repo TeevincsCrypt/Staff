@@ -15,6 +15,7 @@ Updated: 2026-12-27
 | Connector health | Groq, Tavily, Pinecone, Box connected. Pinecone index created |
 | Approving a delivery | The owner approved a real job from the dashboard on December 27: 6 memories saved to Pinecone and 2 files to Box |
 | Landing page and dashboard | Served by the Coordinator at `/` and `/today/`. Checked in light, dark and phone sizes with real data |
+| Front door | https://teevincs-staff.fly.dev forwards to the Coordinator; opened in a real browser, changes without the password refused |
 | Rejecting a delivery | Tested live; nothing was sent |
 | Repeat provisioning | `provision.sh` run twice in a row successfully |
 

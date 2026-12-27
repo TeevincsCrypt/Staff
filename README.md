@@ -2,7 +2,7 @@
 
 **Your personal AI department.** Give it a job; a Coordinator, a Researcher and an Editor, each on its own Fly.io Sprite, do the work. Nothing leaves until you approve it.
 
-Built for Fly.io Hack-mas 2026. [See it live](https://staff-coordinator-cakbk.sprites.app).
+Built for Fly.io Hack-mas 2026. [See it live](https://teevincs-staff.fly.dev).
 
 ```
 You ─▶ Coordinator ─▶ Researcher ─▶ Editor ─▶ fact-check ─▶ YOU APPROVE ─▶ Pinecone memory + Box files

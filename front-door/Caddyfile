@@ -1,0 +1,17 @@
+{
+	admin off
+	auto_https off
+}
+
+# Fly.io handles HTTPS and forwards plain HTTP here.
+:8080 {
+	reverse_proxy https://staff-coordinator-cakbk.sprites.app {
+		header_up Host {upstream_hostport}
+		# A sleeping Sprite needs a moment to wake.
+		lb_try_duration 20s
+		transport http {
+			dial_timeout 20s
+			response_header_timeout 130s
+		}
+	}
+}
