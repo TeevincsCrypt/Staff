@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from app import config, scheduler
+from app.connectors.deepgram import split
 from app.connectors.registry import Registry
 from app.coordinator.pipeline import Coordinator, exact_counts, tidy
 from app.models import TaskRequest
@@ -361,3 +362,49 @@ def test_browsers_always_check_for_a_new_page(office):
         assert (await office.guest.get("/")).headers["cache-control"] == "no-cache"
         assert (await office.guest.get("/api/health")).headers["cache-control"] == "no-store"
     run(go())
+
+
+def test_spoken_version_is_made_played_and_delivered(office, fake):
+    fake.missing.clear()
+
+    async def go():
+        s = (await office.api.get("/api/settings")).json()
+        s.pop("schedule")
+        assert s["audio"] == "off"
+        await office.job()
+        assert not fake.spoken
+        await office.api.put("/api/settings", json={**s, "audio": "briefing"})
+        await office.job()
+        assert not fake.spoken  # An ordinary job is not a briefing.
+        await office.api.put("/api/settings", json={**s, "audio": "all"})
+        job = await office.job()
+        assert "First: Client release" in fake.spoken[0] and "https://" not in fake.spoken[0]
+        file = next(d for d in job["deliverables"] if d["kind"] == "audio")
+        url = f"/api/deliverables/{file['id']}"
+        assert (await office.guest.get(url)).headers["content-type"] == "audio/mpeg"
+        part = await office.guest.get(url, headers={"Range": "bytes=10-19"})
+        assert part.status_code == 206 and len(part.content) == 10 and part.headers["content-range"] == "bytes 10-19/100"
+        action = job["approval"]["actions"][-1]
+        assert "content" not in action["payload"] and action["target"] == "Box / STAFF/Audio/Briefings"
+        await office.api.post(f"/api/approvals/{job['approval']['id']}/approve")
+        await office.settle()
+        assert (await office.api.get(f"/api/jobs/{job['id']}")).json()["state"] == "COMPLETED" and len(fake.files) == 3
+    run(go())
+
+
+def test_speech_failure_does_not_stop_the_job(office, fake):
+    fake.missing.clear()
+    fake.down.add("deepgram")
+
+    async def go():
+        s = (await office.api.get("/api/settings")).json()
+        s.pop("schedule")
+        await office.api.put("/api/settings", json={**s, "audio": True})  # The older on/off form still works.
+        job = await office.job()
+        assert job["state"] == "AWAITING_APPROVAL" and any(e["kind"] == "audio_unavailable" for e in job["events"])
+    run(go())
+
+
+def test_long_text_is_split_at_sentences():
+    parts = split("A sentence of words. " * 200)
+    assert len(parts) == 3 and all(len(p) <= 1900 and p.endswith(".") for p in parts)

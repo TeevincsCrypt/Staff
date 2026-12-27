@@ -3,7 +3,11 @@ import Link from "next/link";
 import { Empty, Loading, Out, Page } from "@/components/ui";
 import { Deliverable, useData, when } from "@/lib/api";
 
-const KIND: Record<string, string> = { report: "Research report", content: "Drafts", audio: "Audio briefing" };
+const KIND: Record<string, string> = { report: "Research report", content: "Drafts", audio: "Spoken version" };
+
+export const Player = ({ file }: { file: Deliverable }) => (
+  <audio controls preload="none" src={`/api/deliverables/${file.id}`} aria-label={file.title} className="mt-3 h-11 w-full max-w-md" />
+);
 
 export function FileRow({ file }: { file: Deliverable }) {
   const d = file.delivery;
@@ -14,7 +18,8 @@ export function FileRow({ file }: { file: Deliverable }) {
       <div className="min-w-0">
         <Link href={`/jobs/?id=${file.job_id}`} className="font-medium break-words hover:underline">{file.title}</Link>
         <p className="text-sm text-soft">{KIND[file.kind] ?? file.kind}, {when(file.created_at)}</p>
-        {file.summary && <p className="mt-1 line-clamp-2 text-[15px]">{file.summary}</p>}
+        {file.mime.startsWith("audio/") && <Player file={file} />}
+        {file.summary && !file.mime.startsWith("audio/") && <p className="mt-1 line-clamp-2 text-[15px]">{file.summary}</p>}
       </div>
       <div className="flex items-center gap-5 text-sm sm:justify-end">
         <span className="text-soft">{box}</span>

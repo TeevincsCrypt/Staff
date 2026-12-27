@@ -39,7 +39,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
                   </span>
                 </summary>
                 {a.payload.content && a.payload.encoding !== "hex" && <pre className="mb-4 max-h-96 overflow-auto whitespace-pre-wrap bg-card p-4 font-sans text-sm break-words">{a.payload.content}</pre>}
-                {a.payload.encoding === "hex" && <p className="mb-4 text-sm text-soft">Audio file. Listen to it from Files before you approve.</p>}
+                {a.payload.encoding === "hex" && <audio controls preload="none" src={`/api/deliverables/${a.payload.deliverable_id}`} aria-label="Spoken version" className="mb-4 h-11 w-full max-w-md" />}
                 {!!saved.length && <ul className="mb-4 list-disc space-y-2 bg-card py-4 pl-9 pr-4 text-sm">{saved.map((s) => <li key={s.text}>{s.text}</li>)}</ul>}
               </details>
               {a.error && <p className="pb-3 text-sm text-bad">{a.error}</p>}

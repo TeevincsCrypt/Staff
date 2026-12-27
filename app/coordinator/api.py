@@ -1,5 +1,6 @@
 """The Coordinator's HTTP API and dashboard."""
 import asyncio
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -243,13 +244,20 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         return deliverables()
 
     @app.get("/api/deliverables/{deliverable_id}")
-    async def download(deliverable_id: str):
+    async def download(deliverable_id: str, request: Request):
         row = db.one("SELECT * FROM deliverables WHERE id = ?", deliverable_id)
         if not row:
             raise HTTPException(404, "There is no file with that ID.")
         content = bytes.fromhex(row["content"]) if row["mime"].startswith("audio/") else row["content"]
-        return Response(content, media_type=row["mime"],
-                        headers={"Content-Disposition": f'attachment; filename="{row["filename"]}"'})
+        headers = {"Content-Disposition": f'attachment; filename="{row["filename"]}"'}
+        if isinstance(content, bytes):  # Players, Safari above all, ask for audio in pieces.
+            headers["Accept-Ranges"] = "bytes"
+            asked = re.fullmatch(r"bytes=(\d+)-(\d*)", request.headers.get("range", ""))
+            if asked and int(asked[1]) < len(content):
+                first, last = int(asked[1]), min(int(asked[2] or len(content)), len(content) - 1)
+                headers["Content-Range"] = f"bytes {first}-{last}/{len(content)}"
+                return Response(content[first:last + 1], 206, headers, row["mime"])
+        return Response(content, media_type=row["mime"], headers=headers)
 
     def connector_list() -> dict:
         merged, checked = {}, None

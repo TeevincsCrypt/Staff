@@ -1,5 +1,5 @@
 """User settings, stored in the Coordinator's database."""
-from typing import Annotated
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, available_timezones
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
@@ -41,7 +41,12 @@ class Preferences(BaseModel):
     profiles: list[Profile] = Field(min_length=1, max_length=10)
     active_profile: str
     briefing: Briefing
-    audio: bool = False
+    audio: Literal["off", "briefing", "all"] = "off"
+
+    @field_validator("audio", mode="before")
+    @classmethod
+    def from_older_version(cls, value):
+        return {True: "all", False: "off"}[value] if isinstance(value, bool) else value
 
     @model_validator(mode="after")
     def active_exists(self):
@@ -68,7 +73,7 @@ DEFAULT_PROFILE = Profile(
 def load(db: Database) -> dict:
     saved = db.get_kv("preferences")
     if saved:
-        return saved
+        return Preferences(**saved).model_dump()
     briefing = {k: v for k, v in config.settings()["briefing"].items() if k != "automation"}
     return Preferences(profiles=[DEFAULT_PROFILE], active_profile="default", briefing=Briefing(**briefing)).model_dump()
 

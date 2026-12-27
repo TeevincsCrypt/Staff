@@ -58,6 +58,9 @@ class Approvals:
         if not row:
             raise ApprovalError("There is no approval with that ID.")
         row["actions"] = self.db.all("SELECT * FROM actions WHERE approval_id = ? ORDER BY rowid", approval_id)
+        for action in row["actions"]:
+            if action["payload"].get("encoding") == "hex":  # Audio is played from its file, not sent inside this record.
+                action["payload"].pop("content")
         return row
 
     def list(self, status: str | None = ApprovalState.PENDING_APPROVAL) -> list[dict]:

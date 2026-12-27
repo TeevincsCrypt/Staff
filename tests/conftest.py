@@ -28,7 +28,8 @@ class FakeGateway:
 
     def __init__(self):
         self.calls, self.files, self.folders, self.vectors = [], {}, {}, {}
-        self.down, self.missing = set(), set()
+        self.down, self.missing = set(), {"deepgram"}
+        self.spoken = []
         self.index_ready, self.posts, self.scripts = True, None, {}
 
     def count(self, text):
@@ -39,7 +40,8 @@ class FakeGateway:
         self.calls.append(f"{request.method} {path}")
         assert "authorization" not in request.headers, "No credential may be sent from a Sprite"
         if path == "/list":
-            every = [("custom_api", "api.groq.com"), ("tavily", "api.tavily.com"), ("pinecone", "api.pinecone.io"), ("box", "api.box.com")]
+            every = [("custom_api", "api.groq.com"), ("tavily", "api.tavily.com"), ("pinecone", "api.pinecone.io"), ("box", "api.box.com"),
+                     ("deepgram", "api.deepgram.com")]
             return httpx.Response(200, json={"restricted": [], "available": [], "connections": [
                 {"provider": p, "upstream_host": h, "gateway_base_url": f"{BASE}/{p}/id"} for p, h in every if p not in self.missing]})
         provider, rest = path.strip("/").split("/id", 1)
@@ -108,6 +110,13 @@ class FakeGateway:
                 {"id": i, "score": 0.8, "metadata": m} for (ns, i), m in self.vectors.items()
                 if ns == body["namespace"] and all(m.get(k) == v["$eq"] for k, v in body.get("filter", {}).items())]})
         return httpx.Response(200, json={"totalVectorCount": len(self.vectors)})
+
+    # ---- Deepgram
+    def deepgram(self, request, path):
+        text = json.loads(request.content)["text"]
+        assert path == "/v1/speak" and 0 < len(text) <= 2000
+        self.spoken.append(text)
+        return httpx.Response(200, content=b"\xff\xf3" + bytes(98))
 
     # ---- Box
     def box(self, request, path):

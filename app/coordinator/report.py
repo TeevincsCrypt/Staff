@@ -61,3 +61,17 @@ def deliverable(job_id: str, kind: str, title: str, name: str, content: str, sum
                 mime: str = "text/markdown") -> dict:
     return {"id": new_id("dlv"), "job_id": job_id, "kind": kind, "title": title, "filename": name, "mime": mime,
             "summary": summary, "content": content, "created_at": now()}
+
+
+def spoken(title: str, research: dict) -> str:
+    """The report as someone would read it out: no links, IDs or percentages of confidence."""
+    order = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"]
+    end = lambda text: text.strip() if text.strip().endswith((".", "!", "?")) else text.strip() + "."
+    lines = [end(title), end(research["executive_summary"])]
+    for word, f in zip(order, research["findings"]):
+        lines.append(f"{word}: {end(f['title'])} {end(f['summary'])}" + ("" if f["verified"] else " This one could not be verified."))
+    if research["opportunities"]:
+        lines.append("Now, the opportunities.")
+        lines += [end(o["title"]) for o in research["opportunities"]]
+    lines.append("That is everything. The sources are in the written report.")
+    return " ".join(lines)

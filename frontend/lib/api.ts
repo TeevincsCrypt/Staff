@@ -50,7 +50,7 @@ export type Profile = {
   avoid: string[]; platform_notes: string; examples: string[];
 };
 export type Preferences = {
-  profiles: Profile[]; active_profile: string; audio: boolean;
+  profiles: Profile[]; active_profile: string; audio: "off" | "briefing" | "all";
   briefing: { enabled: boolean; time: string; timezone: string; request: string };
 };
 export type Schedule = {

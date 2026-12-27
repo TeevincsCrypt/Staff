@@ -62,6 +62,14 @@ function Form({ saved, schedule }: { saved: Preferences; schedule: Schedule }) {
           <p className="text-sm text-soft">{!schedule.installed ? `The automation is not installed. ${schedule.detail ?? ""}` : schedule.enabled ? `Fly.io automation is on. Next run: ${when(schedule.next_run_at)}. Last run: ${when(schedule.last_triggered_at)}.` : "Fly.io automation is paused."}</p>
         </div>
       </Section>
+      <Section title="Spoken version">
+        <div className="panel p-5 sm:p-6">
+          <Field id="audio" label="Read reports aloud" hint="Makes an MP3 you can play here. Deepgram charges your Deepgram account for each one.">
+            <select id="audio" className="field" value={prefs.audio} onChange={(e) => { setDone(false); setPrefs({ ...prefs, audio: e.target.value as Preferences["audio"] }); }}>
+              <option value="off">Off</option><option value="briefing">Only the morning briefing</option><option value="all">Every job with research</option>
+            </select></Field>
+        </div>
+      </Section>
       {error && <Problem>{error}</Problem>}
       <div className="mt-6 flex items-center gap-4"><button className="btn btn-main" disabled={busy}>{busy ? "Saving" : "Save settings"}</button>{done && <span role="status">Saved.</span>}</div>
     </form>

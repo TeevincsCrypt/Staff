@@ -22,4 +22,4 @@ STAFF calls `http://sprite.internal/v1/gateway/...`. Fly.io adds the credentials
 - **Groq**: models are listed in `config/staff.yaml` in order of preference; a rate-limited model falls through to the next. Drafts are fact-checked by a different model from the one that wrote them.
 - **Pinecone**: index `staff-memory` (serverless, 1,024 dimensions, `llama-text-embed-v2`), created by `staff setup-memory`. Namespaces `research` and `writing`. Metadata: `job_id`, `source`, `created_at`, `category`, `confidence`. If it is down, the job says so and continues.
 - **Box**: `STAFF/Research/{Daily,Projects}`, `STAFF/Content/Approved`, `STAFF/Audio/Briefings`, created when first needed. If it is down, files stay on the Coordinator and delivery can be retried.
-- **Deepgram**: the adapter is written but **has never been tested live**, because no connector is set up. It is off by default.
+- **Deepgram**: reads the report aloud as an MP3 when "Read reports aloud" is on in Settings (off by default). At most three requests of 1,900 characters per report, billed to your Deepgram account. Speech was tested live on December 27. If it fails, the job carries on without audio.

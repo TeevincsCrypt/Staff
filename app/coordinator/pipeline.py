@@ -254,7 +254,8 @@ class Coordinator:
             files.append(report.deliverable(
                 job_id, "content", f"{title}: drafts", report.filename(title, "drafts", job_id, zone),
                 report.content_file(title, drafts, findings, mode), f"{len(drafts)} drafts ready for review"))
-        if prefs["audio"] and research and (audio := await self._audio(job_id, title, research, zone)):
+        wanted = prefs["audio"] == "all" or (prefs["audio"] == "briefing" and job["source"] == "schedule")
+        if wanted and research and (audio := await self._audio(job_id, title, research, zone)):
             files.append(audio)
         for file in files:
             self.db.insert("deliverables", **{k: v for k, v in file.items() if k != "encoding"})
@@ -270,8 +271,8 @@ class Coordinator:
     async def _audio(self, job_id: str, title: str, research: dict, zone: str) -> dict | None:
         try:
             speech = self.registry.capability("speech")
-            audio = await speech.speak(f"{title}. {research['executive_summary']} "
-                                       + " ".join(f"{f['title']}. {f['summary']}" for f in research["findings"]))
+            audio = await speech.speak(report.spoken(title, research))
+            self.db.event("audio_ready", "Coordinator recorded a spoken version", job_id)
         except ConnectorError as exc:
             self.db.event("audio_unavailable", f"Audio skipped: {exc}", job_id)
             return None
