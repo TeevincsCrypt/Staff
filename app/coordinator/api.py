@@ -59,6 +59,10 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        elif request.url.path.startswith("/_next/static/") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"  # Names change with content.
+        else:
+            response.headers["Cache-Control"] = "no-cache"  # Browsers must ask before reusing a page.
         return response
 
     @app.exception_handler(ApprovalError)

@@ -354,3 +354,10 @@ def test_two_posts_never_tell_the_same_story(office, fake):
     async def go():
         assert [d["finding_ids"] for d in (await office.job())["result"]["drafts"]] == [["F1"], ["F2"]]
     run(go())
+
+
+def test_browsers_always_check_for_a_new_page(office):
+    async def go():
+        assert (await office.guest.get("/")).headers["cache-control"] == "no-cache"
+        assert (await office.guest.get("/api/health")).headers["cache-control"] == "no-store"
+    run(go())

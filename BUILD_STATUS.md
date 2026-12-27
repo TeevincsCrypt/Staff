@@ -21,7 +21,7 @@ Updated: 2026-12-27
 
 ## Tests
 
-- Automated: 54 passed (simulated gateway, real workers and Coordinator).
+- Automated: 55 passed (simulated gateway, real workers and Coordinator).
 - Dashboard click-through in demo mode: passed (`tests/dashboard.e2e.js`).
 
 ## Not verified yet
