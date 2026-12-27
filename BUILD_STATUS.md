@@ -36,4 +36,4 @@ Updated: 2026-12-27
 
 ## Next action
 
-Record the video with DEMO.md. Decide whether to make the site public for judges (see DEPLOYMENT.md), then submit.
+Record the video with DEMO.md, then post and submit. The site has been public to view since December 27; visitors without the password were refused on all 8 change requests tested.

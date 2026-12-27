@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Code | https://github.com/TeevincsCrypt/Staff |
-| Live demo | _add only if you make the dashboard public (see DEPLOYMENT.md)_ |
+| Live demo | https://staff-coordinator-cakbk.sprites.app (anyone can look; changes need the password) |
 | Video | _add after recording (script in DEMO.md)_ |
 
 **Sprites 2 features:** checkpoints, forks, service grants, connector gateway, per-Sprite connector rules, network policies, services, automations with a time zone, persistent disk with sleep and wake.
@@ -24,7 +24,7 @@
 >
 > Nothing gets sent until I approve it.
 >
-> [demo link]
+> https://staff-coordinator-cakbk.sprites.app
 
 ## Checklist
 
