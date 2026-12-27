@@ -8,7 +8,7 @@ const LABELS: Record<string, string> = {
   PENDING: "Waiting", RUNNING: "Working", AWAITING_APPROVAL: "Needs approval", APPROVED: "Delivering", COMPLETED: "Completed",
   FAILED: "Failed", CANCELLED: "Cancelled", PENDING_APPROVAL: "Needs approval", REJECTED: "Rejected", EXPIRED: "Expired",
   connected: "Connected", not_connected: "Not connected", restricted: "No access", error: "Problem", demo: "Sample data",
-  unchecked: "Not checked", working: "Working", idle: "Ready", not_set_up: "Not set up",
+  unchecked: "Not checked", working: "Working", idle: "Ready", not_set_up: "Not set up", off: "Off",
 };
 
 export function Status({ value, label }: { value: string; label?: string }) {
@@ -103,10 +103,14 @@ function stops(job: JobDetail): Stop[] {
   const sent = job.approval?.actions ?? [];
   const you = { name: "You", icon: "approvals" as const, what: "Read it, then approve or reject." };
   const out = { name: "Delivered", icon: "box" as const, what: "Saves files and memories." };
+  const voice = desk("Presenter", "voice", "Reads the report aloud.", "presenter", ["speech"], "Recorded");
+  if (job.deliverables.some((d) => d.kind === "audio")) voice.state = "done";
+  const spoken = voice.state !== "next";
   return [
     desk("Coordinator", "plan", "Plans the job and recalls memories.", "coordinator", ["plan", "recall"], "Up next"),
     desk("Researcher", "search", "Searches the web, checks quotes.", "researcher", ["research"], "Waiting"),
     desk("Editor", "pen", "Writes from the findings only.", "editor", ["draft"], "Waiting"),
+    ...(spoken ? [voice] : []),
     !approval ? { ...you, note: "Later", state: "next" }
       : approval === "PENDING_APPROVAL" ? { ...you, note: "Your decision", state: "you" }
       : { ...you, note: approval === "APPROVED" ? "Approved" : approval === "REJECTED" ? "Rejected" : "Expired", state: approval === "APPROVED" ? "done" : "bad" },
@@ -140,7 +144,7 @@ export function DeskLine({ job, tall = false }: { job: JobDetail; tall?: boolean
           <span className="text-sm font-medium tabular-nums">{done} of {all.length}</span>
         </div>
       )}
-      <ol className={tall ? "" : "grid sm:grid-cols-5"} aria-label="Progress">
+      <ol className={tall ? "" : `grid ${all.length > 5 ? "sm:grid-cols-6" : "sm:grid-cols-5"}`} aria-label="Progress">
         {all.map((s, i) => (
           <li key={s.name} className={`relative flex gap-4 pb-5 last:pb-0 ${tall ? "items-center" : "sm:block sm:pr-4 sm:pb-0"}`}>
             {i < all.length - 1 && <span aria-hidden className={`absolute left-[21px] w-0.5 ${tall ? "top-[calc(50%+0.75rem)] h-1/2" : "top-11 h-[calc(100%-2.75rem)] sm:top-[21px] sm:left-11 sm:h-0.5 sm:w-[calc(100%-2.75rem)]"} ${all[i + 1].state === "next" ? "bg-line" : "bg-plum"}`} />}

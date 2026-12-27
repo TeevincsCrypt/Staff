@@ -11,6 +11,8 @@
 
 All three Sprites run the same code from `/opt/staff`. `storage/local.json`, written after the fork, gives each its role.
 
+The Presenter is a fourth team member without a Sprite of its own. It is an optional step on the Coordinator that reads the finished report aloud through Deepgram. Its work is recorded as its own task, and if it fails the job continues without audio.
+
 ## Layout
 
 | Path | Contents |

@@ -16,7 +16,7 @@ Updated: 2026-12-27
 | Approving a delivery | The owner approved a real job from the dashboard on December 27: 6 memories saved to Pinecone and 2 files to Box |
 | Landing page and dashboard | Served by the Coordinator at `/` and `/today/`. Checked in light, dark and phone sizes with real data |
 | Front door | https://teevincs-staff.fly.dev forwards to the Coordinator; opened in a real browser, changes without the password refused |
-| Deepgram speech | A real report was read aloud on the Coordinator (2 min 3 s MP3) and transcribed back to check the words. The player works on desktop and phone sizes |
+| Deepgram speech | A real report was read aloud on the Coordinator (2 min 3 s MP3) and transcribed back to check the words. The player works on desktop and phone sizes. On December 27 the owner ran a job that recorded audio, approved it, and the MP3 was saved to Box |
 | Rejecting a delivery | Tested live; nothing was sent |
 | Repeat provisioning | `provision.sh` run twice in a row successfully |
 
@@ -28,7 +28,7 @@ Updated: 2026-12-27
 ## Not verified yet
 
 - Recalling stored memories in a live job. The first memories were saved on December 27; no job has run since.
-- A spoken version made inside a full live job and saved to Box. It is off until the owner turns it on in Settings.
+- The Presenter's own task record in a live job. The live audio job ran just before that was added.
 - A rebuild from nothing with the final code. The three scripts each succeeded, but the golden checkpoint holds the first version of the code; `deploy.sh` brought the Sprites up to date.
 
 ## Known limits

@@ -13,3 +13,8 @@ agents:
     role: Turns verified research into posts, threads and briefs in your writing style.
     prompt: editor.md
     kinds: [draft]
+  presenter:
+    name: Presenter
+    role: Reads finished reports aloud with Deepgram, so you can listen before you approve.
+    desk: coordinator  # Works on the Coordinator's Sprite, the only one allowed to use Deepgram.
+    kinds: [speech]

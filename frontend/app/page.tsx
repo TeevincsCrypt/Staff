@@ -18,11 +18,12 @@ const TEAM: [string, string, string, string[], string[]][] = [
   ["coordinator", "Coordinator", "Runs the office. Plans each job, assigns it, checks what comes back and asks for your approval.", ["Assign work to the others", "Save to Box and Pinecone, once you approve"], ["Search the web"]],
   ["researcher", "Researcher", "Reads the live web. A finding with a figure its source does not contain is thrown out.", ["Search the web with Tavily", "Fact-check the Editor"], ["Save or send anything"]],
   ["editor", "Editor", "Writes posts, threads and briefs in the style you set, using only what was found.", ["Write from the findings"], ["Search the web", "Contact the Researcher", "Save or send anything"]],
+  ["presenter", "Presenter", "Reads the finished report aloud, so you can listen before you approve. Works from the Coordinator’s desk.", ["Record a report with Deepgram"], ["Edit the report", "Save or send anything"]],
 ];
 const SPRITES = [
   ["One checkpoint, three desks", "The office is set up once and saved as a golden checkpoint. The Researcher and the Editor are forks of it."],
   ["Private lines only", "The Coordinator can call the other two. They cannot call each other, and none of them can reach the open internet."],
-  ["No keys in the building", "Groq, Tavily, Pinecone and Box are reached through the Fly.io connector gateway. No agent ever holds an API key."],
+  ["No keys in the building", "Groq, Tavily, Pinecone, Box and Deepgram are reached through the Fly.io connector gateway. No agent ever holds an API key."],
   ["In before you are", "An automation starts the morning briefing at 8:00, or whenever you choose. With nothing to do, the Sprites sleep."],
 ];
 
@@ -42,13 +43,13 @@ export default function Landing() {
           <div className="relative grid gap-10 bg-sand lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
             <div className="flex flex-col p-6 pt-10 sm:p-10 lg:py-16 lg:pr-0">
               <h1 className="text-[52px] leading-[0.98] tracking-[-0.045em] sm:text-7xl xl:text-[84px]">Your personal AI department</h1>
-              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed sm:text-xl">Ask once. A Coordinator, a Researcher and an Editor do the work, and nothing leaves the office until you say yes.</p>
+              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed sm:text-xl">Ask once. A Coordinator, a Researcher, an Editor and a Presenter do the work, and nothing leaves the office until you say yes.</p>
               <div className="mt-8 flex flex-wrap gap-3 lg:mt-auto lg:pt-10"><Link href="/today/" className="btn btn-main min-h-12 px-5 text-base">Give them a job <Icon name="out" /></Link><a href="#job" className="btn min-h-12 bg-transparent px-5 text-base">See a real job</a></div>
             </div>
-            <div className="relative grid grid-cols-3 gap-2 px-4 max-lg:overflow-hidden sm:gap-4 sm:px-8 lg:px-0 lg:pr-8" aria-hidden>
+            <div className="relative grid grid-cols-4 gap-1.5 px-2 max-lg:overflow-hidden sm:gap-3 sm:px-8 lg:px-0 lg:pr-8" aria-hidden>
               {TEAM.map(([id, name], i) => (
-                <div key={id} className="sway relative" style={{ animationDelay: `${-i * 1.7}s`, marginTop: ["3rem", "6.5rem", "4.5rem"][i], marginBottom: ["6rem", "2.5rem", "4.5rem"][i] }}>
-                  <svg viewBox="0 0 100 300" preserveAspectRatio="none" className="absolute bottom-full left-0 -mb-4 h-72 w-full overflow-visible"><path d={["M10 0C30 160 44 220 50 300M95 0C70 150 56 230 50 300", "M22 0C34 150 46 230 50 300M84 0C72 150 54 230 50 300", "M4 0C30 150 46 220 50 300M88 0C74 150 56 220 50 300"][i]} fill="none" stroke="#febd17" strokeWidth="3" vectorEffect="non-scaling-stroke" /></svg>
+                <div key={id} className="sway relative" style={{ animationDelay: `${-i * 1.7}s`, marginTop: ["3rem", "6.5rem", "4rem", "7rem"][i], marginBottom: ["6rem", "2.5rem", "5rem", "2rem"][i] }}>
+                  <svg viewBox="0 0 100 300" preserveAspectRatio="none" className="absolute bottom-full left-0 -mb-4 h-72 w-full overflow-visible"><path d={["M10 0C30 160 44 220 50 300M95 0C70 150 56 230 50 300", "M22 0C34 150 46 230 50 300M84 0C72 150 54 230 50 300", "M4 0C30 150 46 220 50 300M88 0C74 150 56 220 50 300", "M16 0C32 150 46 230 50 300M92 0C72 150 56 230 50 300"][i]} fill="none" stroke="#febd17" strokeWidth="3" vectorEffect="non-scaling-stroke" /></svg>
                   <div className="aspect-[3/4.700]"><Badge who={id} name={name} /></div>
                 </div>
               ))}
@@ -80,9 +81,9 @@ export default function Landing() {
 
         <section id="team" className="scroll-mt-4 border-t border-line">
           <h2 className="mx-auto max-w-[86rem] px-4 pt-20 pb-10 text-4xl leading-[1.05] sm:px-8 sm:text-5xl lg:pt-28">Each one can do its own job, and nothing else</h2>
-          <div className="grid md:grid-cols-3">
+          <div className="grid sm:grid-cols-2 xl:grid-cols-4">
             {TEAM.map(([id, name, about, can, cannot]) => (
-              <article key={id} className={`flex flex-col p-6 sm:p-10 ${FIELD[id]} ${id === "coordinator" ? "border-t border-night/15" : ""}`}>
+              <article key={id} className={`flex flex-col p-6 sm:p-8 2xl:p-10 ${FIELD[id]} ${id === "coordinator" ? "border-t border-night/15" : ""}`}>
                 <h3 className="text-3xl">{name}</h3><p className="mt-3 text-lg leading-snug">{about}</p>
                 <dl className="mt-8 mb-2"><dt className="font-medium">Can</dt>{can.map((x) => <dd key={x} className="mt-1">{x}</dd>)}<dt className="mt-5 font-medium">Cannot</dt>{cannot.map((x) => <dd key={x} className="mt-1">{x}</dd>)}</dl>
               </article>

@@ -182,14 +182,19 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         last = db.one("SELECT max(coalesce(finished_at, started_at)) AS at FROM tasks WHERE worker = ?", agent_id)["at"]
         counts = db.one("SELECT sum(state = 'COMPLETED') AS done, sum(state = 'FAILED') AS failed FROM tasks "
                         "WHERE worker = ?", agent_id)
-        seen = db.get_kv(f"seen:{agent_id}")
-        ready = agent_id == "coordinator" or agent_id in dispatcher.peers
+        desk = info.get("desk", agent_id)  # The Presenter shares the Coordinator's Sprite.
+        seen = db.get_kv(f"seen:{desk}")
+        ready = desk == "coordinator" or desk in dispatcher.peers
+        idle = "idle"
+        if agent_id == "presenter":
+            ready = any(c["name"] == "deepgram" and c["status"] == "connected" for c in (seen or {}).get("connectors", []))
+            idle = "off" if preferences.load(db)["audio"] == "off" else "idle"
         return {"id": agent_id, "name": info["name"], "role": info["role"],
-                "status": "working" if current else "idle" if ready else "not_set_up",
+                "status": "working" if current else idle if ready else "not_set_up",
                 "current_task": current, "last_active": last, "completed": counts["done"] or 0,
                 "failed": counts["failed"] or 0, "last_check": seen,
                 "runner": (db.one("SELECT runner FROM tasks WHERE worker = ? AND runner IS NOT NULL "
-                                  "ORDER BY rowid DESC LIMIT 1", agent_id) or {}).get("runner")}
+                                  "ORDER BY rowid DESC LIMIT 1", agent_id) or seen or {}).get("runner")}
 
     @app.get("/api/agents")
     async def agents():
@@ -218,7 +223,7 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
     @app.post("/api/agents/{agent_id}/check")
     async def check_agent(agent_id: str, _=Depends(auth.writer)):
         agent(agent_id)
-        await check(agent_id)
+        await check(config.agents()[agent_id].get("desk", agent_id))
         return agent(agent_id)
 
     # ---- Approvals ------------------------------------------------------
@@ -284,7 +289,7 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
 
     @app.post("/api/connectors/check")
     async def check_connectors(_=Depends(auth.writer)):
-        await asyncio.gather(*(check(a) for a in config.agents()))
+        await asyncio.gather(*(check(a) for a, info in config.agents().items() if "desk" not in info))
         return connector_list()
 
     @app.get("/api/settings")

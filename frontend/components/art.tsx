@@ -74,7 +74,29 @@ function Editor() {
   );
 }
 
-const PEOPLE = { coordinator: Coordinator, researcher: Researcher, editor: Editor } as const;
+function Presenter() {
+  return (
+    <>
+      <path d="M8 224c0-44 40-62 92-62s92 18 92 62Z" fill={PLUM} {...line} />
+      <path d="M84 120h32v36c0 20-32 20-32 0Z" fill="#a86b43" {...line} />
+      <path d="M84 142c10 8 22 8 32 0v-12H84Z" fill={INK} opacity=".3" />
+      <path d="M80 158l20 24 20-24 14 7-34 59-34-59Z" fill={MILK} {...line} />
+      <path d="M100 184l-20-10v20ZM100 184l20-10v20Z" fill={SUN} {...line} /><circle cx="100" cy="184" r="4.5" fill={SUN} {...line} />
+      <rect x="68" y="48" width="64" height="86" rx="32" fill="#a86b43" {...line} />
+      <path d="M66 92c-14-12-14-34 0-42 2-20 26-32 44-24 20-4 36 12 32 30 10 10 4 28-8 36 0-12-4-20-10-26-16 4-34 2-46-4-8 8-12 16-12 30Z" fill={MILK} {...line} />
+      <circle cx="85" cy="91" r="11" fill={MILK} fillOpacity=".35" {...line} /><circle cx="115" cy="91" r="11" fill={MILK} fillOpacity=".35" {...line} /><path d="M96 90q4-3 8 0" fill="none" {...line} />
+      <circle cx="86" cy="91" r="3" fill={INK} /><circle cx="114" cy="91" r="3" fill={INK} />
+      <path d="M100 95l-4 11h6" fill="none" {...line} />
+      <path d="M89 113q11 3 22 0c0 14-22 14-22 0Z" fill={INK} {...line} /><path d="M94 121q6-4 12 0-6 4-12 0Z" fill={RED} />
+      <path d="M158 224v-44" stroke={INK} strokeWidth="7" />
+      <path d="M134 138c0 48 48 48 48 0" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      <rect x="141" y="94" width="34" height="66" rx="17" fill={SUN} {...line} /><path d="M141 130h34v13c0 23-34 23-34 0Z" fill={INK} {...line} />
+      <path d="M148 107h20M145 118h26" {...line} />
+    </>
+  );
+}
+
+const PEOPLE = { coordinator: Coordinator, researcher: Researcher, editor: Editor, presenter: Presenter } as const;
 export type Person = keyof typeof PEOPLE;
 
 export function Portrait({ who, className = "" }: { who: string; className?: string }) {
@@ -106,6 +128,7 @@ const ICONS = {
   today: "M3 9l7-6 7 6v8h-5v-5H8v5H3Z", jobs: "M3 6h14v11H3ZM7 6V3h6v3M3 11h14", approvals: "M4 17h12M5 14h10v-2.500h-3.500c0-3 2-3 2-5.500a3.500 3.500 0 0 0-7 0c0 2.500 2 2.500 2 5.500H5Z",
   files: "M3 4h5l2 2.500h7V16H3Z", team: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM1.500 17c0-7 11-7 11 0M13 3.500a3 3 0 0 1 0 5.300M14.500 11.500c2.500.5 4 2.500 4 5.500",
   settings: "M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4", out: "M6 14L14 6M7 6h7v7", plan: "M4 3h12v14H4ZM7 7h6M7 10h6M7 13h3", search: "M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12ZM13.500 13.500L18 18",
+  voice: "M10 12a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v4a3 3 0 0 0 3 3ZM4 9c0 8 12 8 12 0M10 15v3",
   pen: "M3 17l1-4L14 3l3 3L7 16Z", you: "M10 9a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3 18c0-9 14-9 14 0", box: "M3 6.500L10 3l7 3.500v7L10 17l-7-3.500ZM3 6.500L10 10l7-3.500M10 10v7", clock: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM10 5.500V10l3 2",
   arrow: "M4 10h12M11 5l5 5-5 5",
 };

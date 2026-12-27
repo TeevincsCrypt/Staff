@@ -11,9 +11,9 @@ const busy = (a: Agent) => a.status === "working";
 function Team() {
   const { data, error } = useData<Agent[]>("/agents", (l) => l.some(busy));
   return (
-    <Page title="Team" lead="Three agents, each on its own Fly.io Sprite, all forked from the same golden checkpoint.">
+    <Page title="Team" lead="Three agents, each on its own Fly.io Sprite, and a Presenter who works from the Coordinator’s.">
       {!data ? <Loading error={error} /> : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {data.map((a) => (
             <Link key={a.id} href={`/team/?id=${a.id}`} className="group flex flex-col">
               <div className="panel aspect-[4/5] p-4 pb-0 sm:p-6 sm:pb-0"><div className="h-full transition-transform group-hover:-translate-y-1"><Badge who={a.id} name={a.name}>{a.runner?.sprite ?? "Not seen yet"}</Badge></div></div>

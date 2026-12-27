@@ -4,7 +4,7 @@ Before recording: open the dashboard, sign in, and press **Check now** in Settin
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Landing page, then **Open your desk** | "STAFF is my personal AI department. Three agents, each on its own Fly.io Sprite." |
+| 0:00 | Landing page, then **Open your desk** | "STAFF is my personal AI department. Three agents, each on its own Fly.io Sprite, and a Presenter who reads the results to me." |
 | 0:20 | Paste the request below, press **Start work** | "I ask once, in plain words." |
 | 0:35 | The desk line moving, then the timeline | "The Coordinator plans, the Researcher searches the live web, the Editor writes. The name under each step is the Sprite that really ran it." |
 | 1:20 | Research section; open one source | "Every finding links to its source, and code checked that the quote is really there." |

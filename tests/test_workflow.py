@@ -380,6 +380,14 @@ def test_spoken_version_is_made_played_and_delivered(office, fake):
         job = await office.job()
         assert "First: Client release" in fake.spoken[0] and "https://" not in fake.spoken[0]
         file = next(d for d in job["deliverables"] if d["kind"] == "audio")
+        step = next(t for t in job["tasks"] if t["worker"] == "presenter")
+        assert step["state"] == "COMPLETED" and any(e["message"] == "Presenter read the report aloud" for e in job["events"])
+        await office.api.post("/api/connectors/check")
+        team = {a["id"]: a for a in (await office.api.get("/api/agents")).json()}
+        assert list(team) == ["coordinator", "researcher", "editor", "presenter"]
+        assert team["presenter"]["completed"] == 1 and team["presenter"]["status"] == "idle"
+        assert team["presenter"]["runner"] == team["coordinator"]["runner"]
+        assert (await office.api.post("/api/agents/presenter/check")).json()["last_check"]["reachable"]
         url = f"/api/deliverables/{file['id']}"
         assert (await office.guest.get(url)).headers["content-type"] == "audio/mpeg"
         part = await office.guest.get(url, headers={"Range": "bytes=10-19"})
@@ -402,6 +410,7 @@ def test_speech_failure_does_not_stop_the_job(office, fake):
         await office.api.put("/api/settings", json={**s, "audio": True})  # The older on/off form still works.
         job = await office.job()
         assert job["state"] == "AWAITING_APPROVAL" and any(e["kind"] == "audio_unavailable" for e in job["events"])
+        assert next(t for t in job["tasks"] if t["worker"] == "presenter")["state"] == "FAILED"
     run(go())
 
 

@@ -269,12 +269,17 @@ class Coordinator:
             self.approvals.request(job_id, f"Deliver “{title}”", actions)
 
     async def _audio(self, job_id: str, title: str, research: dict, zone: str) -> dict | None:
+        """The Presenter's step. It is recorded like any task, but a failure never stops the job."""
+        task = self.dispatch.begin(job_id, "speech", "presenter", "speech", "Read the report aloud")
+        self.db.update("tasks", task["id"], state=TaskState.RUNNING, attempts=task["attempts"] + 1, started_at=now(),
+                       error=None, runner=await sprite.identity())
         try:
-            speech = self.registry.capability("speech")
-            audio = await speech.speak(report.spoken(title, research))
-            self.db.event("audio_ready", "Coordinator recorded a spoken version", job_id)
+            audio = await self.registry.capability("speech").speak(report.spoken(title, research))
         except ConnectorError as exc:
-            self.db.event("audio_unavailable", f"Audio skipped: {exc}", job_id)
+            self.db.update("tasks", task["id"], state=TaskState.FAILED, error=str(exc), finished_at=now())
+            self.db.event("audio_unavailable", f"Audio skipped: {exc}", job_id, agent="presenter")
             return None
+        self.db.update("tasks", task["id"], state=TaskState.COMPLETED, finished_at=now())
+        self.db.event("audio_ready", "Presenter read the report aloud", job_id, agent="presenter")
         return {**report.deliverable(job_id, "audio", f"{title}: audio", report.filename(title, "audio", job_id, zone, "mp3"),
                                      audio.hex(), "Spoken briefing", "audio/mpeg"), "encoding": "hex"}

@@ -40,7 +40,7 @@ export type JobDetail = Job & {
 };
 export type Health = { name: string; label: string; capability: string; optional: boolean; status: string; detail: string };
 export type Agent = {
-  id: string; name: string; role: string; status: "working" | "idle" | "not_set_up"; last_active: string | null;
+  id: string; name: string; role: string; status: "working" | "idle" | "off" | "not_set_up"; last_active: string | null;
   completed: number; failed: number; runner: Runner;
   current_task: { kind: string; objective: string; job_id: string; title: string | null } | null;
   last_check: { at: string; reachable: boolean; error?: string } | null; tasks?: Task[];

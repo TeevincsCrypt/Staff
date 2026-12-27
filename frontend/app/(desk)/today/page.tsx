@@ -38,7 +38,7 @@ export default function Today() {
 
   return (
     <div className="mx-auto max-w-[90rem] lg:pt-6 lg:pl-6">
-      <section className="panel grid grid-cols-1 gap-8 p-4 pt-7 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] xl:pr-0">
+      <section className="panel grid grid-cols-1 gap-8 p-4 pt-7 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,38rem)] xl:pr-0">
         <div className="flex min-w-0 flex-col">
           <p className="text-[17px]">{hello}!</p>
           <h1 className="mt-3 max-w-[14ch] text-[40px] leading-[1.02] sm:text-[52px]">What should your staff work on today?</h1>
@@ -56,10 +56,10 @@ export default function Today() {
             {EXAMPLES.map(([label, text]) => <li key={label}><button className="min-h-10 border border-line px-3 text-sm hover:border-ink" title={text} onClick={() => { setRequest(text); document.getElementById("request")?.focus(); }}>{label}</button></li>)}
           </ul>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Your staff">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" aria-label="Your staff">
           {(agents.data ?? []).map((a) => (
             <Link key={a.id} href={`/team/?id=${a.id}`} className="min-h-56 transition-transform hover:-translate-y-1 sm:min-h-80">
-              <Badge who={a.id} name={a.name}>{a.status === "working" ? <span className="working font-medium">Working now</span> : a.status === "idle" ? "Ready" : "Not set up"}</Badge>
+              <Badge who={a.id} name={a.name}>{a.status === "working" ? <span className="working font-medium">Working now</span> : a.status === "idle" ? "Ready" : a.status === "off" ? "Off" : "Not set up"}</Badge>
             </Link>
           ))}
         </div>
