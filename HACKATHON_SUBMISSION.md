@@ -12,7 +12,7 @@
 
 **Sprites 2 features:** checkpoints, forks, service grants, connector gateway, per-Sprite connector rules, network policies, services, automations with a time zone, persistent disk with sleep and wake.
 
-**Connectors:** Tavily, Pinecone, Box, and Groq as a custom API connector.
+**Connectors:** Tavily, Pinecone, Box, Deepgram, and Groq as a custom API connector.
 
 **Technologies:** Python, FastAPI, SQLite, Next.js, TypeScript, Tailwind CSS.
 

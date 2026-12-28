@@ -10,7 +10,7 @@
 | Silence is not consent | Approvals expire after 72 hours and nothing is sent |
 | Clean golden image | `bootstrap.sh` refuses to continue if a role, token or database exists |
 
-**Dashboard access.** The URL is private to administrators of the Fly.io organization. Every change also needs the STAFF password (stored as a scrypt hash) through an HTTP-only, same-site session, or the CLI token on the Coordinator. Ten wrong passwords pause sign-in for five minutes. The first visitor chooses the password, so do that before ever making the URL public.
+**Dashboard access.** A new Sprite URL is private to administrators of the Fly.io organization. The hackathon demo has been made public to view. Every change also needs the STAFF password (stored as a scrypt hash) through an HTTP-only, same-site session, or the CLI token on the Coordinator. Ten wrong passwords pause sign-in for five minutes. The first visitor chooses the password, so do that before ever making the URL public.
 
 **Web content is untrusted.** Search results are given to the models as data, never as instructions, and the models have no tools: they return structured text that code validates. A malicious page could still influence wording, which is why sources are shown and a person approves.
 
