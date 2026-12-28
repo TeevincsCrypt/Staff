@@ -12,6 +12,7 @@ expect "Editor has no network path to the Researcher" 000 "$(status staff-editor
 for s in $COORDINATOR staff-researcher staff-editor; do expect "$s cannot reach the internet" 000 "$(status $s https://example.com)"; done
 expect "Researcher sees only Groq and Tavily" groq,tavily "$(connections staff-researcher)"
 expect "Editor sees only Groq" groq "$(connections staff-editor)"
-expect "Coordinator sees Box, Groq and Pinecone" box,groq,pinecone "$(connections $COORDINATOR)"
+seen=$(connections $COORDINATOR)   # Deepgram is optional.
+expect "Coordinator sees only Box, Groq, Pinecone and optionally Deepgram" box,groq,pinecone "${seen/deepgram,/}"
 on $COORDINATOR --no-stdin -- staff connectors
 exit $fail
