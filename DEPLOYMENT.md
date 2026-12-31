@@ -29,13 +29,13 @@ On the Free plan `staff-coordinator` doubles as the template, so the golden chec
 
 ## Showing it to judges
 
-The URL is private by default. This covers the landing page too. To let anyone **look** (not change anything), set your password first, then:
+The URL is private by default. This covers the landing page too. To let anyone look around and run a few practice jobs, set your password first, then:
 
 ```bash
 fly sprites config update -o $STAFF_ORG -s staff-coordinator --url-auth public
 ```
 
-Everyone with the link can then read every job, draft and report. Visits also wake the Sprite, which uses credit. Set it back with `--url-auth sprite`.
+Everyone with the link can then read all of your own jobs, drafts and reports. They can also run up to 5 jobs a day each, which uses your Groq and Tavily allowance; change or turn this off under `guests` in `config/staff.yaml`. Visits also wake the Sprite, which uses credit. Set it back with `--url-auth sprite`.
 
 ## A nicer address (optional)
 

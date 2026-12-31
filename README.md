@@ -1,16 +1,54 @@
 # STAFF
 
-**Your personal AI department.** Give it one job. A small team of AI agents researches it, writes it up and checks it, and nothing is saved anywhere else until you say yes.
+**Your personal AI department.** STAFF is a personal agent that works like a small team. Give it one job in plain words. It researches the live web, writes the drafts and checks the facts. Nothing is saved to your accounts until you say yes.
 
-**[Try it live, no password needed](https://teevincs-staff.fly.dev/today/)** · Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas)
+### [Try it live, no password needed →](https://teevincs-staff.fly.dev/today/)
+
+Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas). Runs on three Fly.io Sprites and uses five connectors.
 
 ![The STAFF landing page, with ID badges for the Coordinator, Researcher, Editor and Presenter](docs/images/landing.png)
 
-## What you can ask for
+**On this page:** [What it does](#what-it-does) · [Try it](#try-it) · [Meet the team](#meet-the-team) · [How a job works](#how-a-job-works) · [Connected services](#connected-services) · [How it uses Sprites](#how-it-uses-sprites) · [Run your own](#run-your-own) · [For developers](#for-developers)
+
+## What it does
+
+You ask for something like this:
 
 > Research five interesting Solana developments from today. Identify the three most important opportunities and create two natural X posts based on the research.
 
-You get back a research report with sources, drafts ready to post and, if you like, a recording of the report read aloud. You can also have a briefing prepared every morning, before you ask.
+You get back:
+
+- **A research report**, with a source for every finding
+- **Drafts** in your writing style, ready to copy
+- **A recording** of the report read aloud, if you turn that on
+
+STAFF also remembers work you approved before, and prepares a briefing every morning without being asked.
+
+It never posts for you. It hands you the draft, and you decide what to do with it.
+
+## Try it
+
+**On the live site.** Open [the live site](https://teevincs-staff.fly.dev/today/), type a question and press **Start work**.
+
+| Visitors can | Only the owner can |
+|---|---|
+| Run 5 real jobs a day (20 a day for all visitors together) | Change settings and check services |
+| Read the results, then approve or reject them | Make real deliveries to Box and Pinecone |
+| Look around the owner's jobs and reports | Use saved memory and voice recordings |
+
+A visitor's approval is practice: nothing is sent. Visitors cannot see each other's jobs, but the owner can see them all.
+
+**On your computer.** You need Python 3.11+ and Node 20.9+, but no accounts or keys.
+
+```bash
+git clone https://github.com/TeevincsCrypt/Staff.git
+```
+
+```bash
+cd Staff && bash scripts/demo.sh
+```
+
+Then open http://localhost:8080 and choose any password. This is **demo mode**. It uses sample data, says so on every page, and sends nothing.
 
 ## Meet the team
 
@@ -39,51 +77,58 @@ flowchart LR
 ```
 
 1. **Plan.** The Coordinator breaks up your request and looks for related memories from past jobs.
-2. **Research.** Every finding needs a source. Quotes are looked up in the source text, and a finding with a figure its source does not contain is dropped.
+2. **Research.** The Researcher searches the web. A finding needs a source, and it is dropped if it contains a figure the source does not. Quotes are looked up in the source text.
 3. **Write.** The Editor uses only those findings.
 4. **Fact-check.** The Researcher checks the drafts with a different AI model. Weak drafts go back for changes, up to twice. Anything still doubtful is marked for you.
-5. **Approve.** You see the exact files and memories first. If you reject them, or don't answer within 72 hours, nothing is sent.
+5. **Record.** If voice is on, the Presenter reads the report aloud.
+6. **Approve.** You see the exact files and memories first. If you reject them, or don't answer within 72 hours, nothing is sent.
 
 ![The approval page, listing each file and memory that is waiting for a decision](docs/images/approval.png)
 
-STAFF never posts for you. It hands you the draft, and you decide what to do with it.
+The checks catch a lot, but not everything. Open the sources before you rely on something important.
 
-## Try it on your computer
+## Connected services
 
-You need Python 3.11+ and Node 20.9+. No accounts or keys.
+| Service | What STAFF uses it for | Who can use it |
+|---|---|---|
+| **Groq** | The AI models that plan, write and check | All three Sprites |
+| **Tavily** | Searching the live web | Researcher only |
+| **Pinecone** | Remembering approved findings and drafts | Coordinator only |
+| **Box** | Filing approved reports, drafts and recordings | Coordinator only |
+| **Deepgram** (optional) | Reading reports aloud | Coordinator only |
 
-```bash
-git clone https://github.com/TeevincsCrypt/Staff.git
-```
+STAFF reaches all of them through Fly.io's connector gateway, so **no service's API key is ever stored on a Sprite**.
 
-```bash
-cd Staff && bash scripts/demo.sh
-```
+## How it uses Sprites
 
-Open http://localhost:8080 and choose any password. This is **demo mode**: it uses sample data, says so on every page, and sends nothing.
-
-## Run your own
-
-STAFF fits the Fly.io Free plan's limit of three Sprites, though usage still counts against your credit.
-
-1. Add your services in the Fly.io dashboard: [CONNECTORS.md](CONNECTORS.md)
-2. Run the setup scripts: [DEPLOYMENT.md](DEPLOYMENT.md)
-
-## Built on Sprites
-
-| Sprites feature | How STAFF uses it |
+| Sprites feature | What STAFF does with it |
 |---|---|
-| Checkpoints and forks | One clean "golden" checkpoint. The Researcher and the Editor are forks of it |
+| Checkpoints and forks | The Researcher and the Editor are copies of one clean "golden" checkpoint |
 | Service grants | Only the Coordinator can call the others. The Editor cannot reach the Researcher |
-| Connector gateway | Reaches every outside service, so no API key is ever stored on a Sprite |
-| Connector access rules | Only the Researcher can search the web. Only the Coordinator can save anything |
+| Connector gateway and rules | Each Sprite can use only the services in the table above |
 | Network policy | Every Sprite is blocked from the open internet |
 | Automations | Wakes the Coordinator for the morning briefing, at 8:00 AM Lagos time unless you change it |
 | Sleep and saved disk | Work is kept while the Sprites sleep |
 
-**Connected services:** Groq (AI models), Tavily (web search), Pinecone (memory), Box (files) and Deepgram (voice, optional).
+## Run your own
+
+To have your own STAFF, with your own Box and memory, you need a Fly.io account and some comfort with the command line. It fits the Free plan's limit of three Sprites, though usage still counts against your credit.
+
+1. Add your services in the Fly.io dashboard: [CONNECTORS.md](CONNECTORS.md)
+2. Run the setup scripts: [DEPLOYMENT.md](DEPLOYMENT.md)
+
+## For developers
 
 **Made with:** Python, FastAPI and SQLite, with a Next.js, TypeScript and Tailwind CSS dashboard.
+
+| Folder | What's inside |
+|---|---|
+| `app/` | The Coordinator, the workers, approvals and connectors |
+| `frontend/` | The landing page and dashboard |
+| `config/` and `prompts/` | Settings and each agent's instructions |
+| `scripts/` | Setup, updates and checks |
+| `front-door/` | The small app behind the public address |
+| `tests/` | Automated tests |
 
 <details>
 <summary><strong>Command line</strong></summary>
