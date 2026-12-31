@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { api, Approval, changed, useData } from "@/lib/api";
+import { api, Approval, changed, Session, useData } from "@/lib/api";
 import { Icon, IconName } from "./art";
 import { useAction } from "./ui";
 
@@ -13,14 +13,15 @@ const NAV: [string, string, IconName][] = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const session = useData<{ can_edit: boolean; mode: string; needs_password: boolean }>("/session");
+  const session = useData<Session>("/session");
   const approvals = useData<Approval[]>("/approvals");
-  const waiting = approvals.data?.length ?? 0;
+  const waiting = approvals.data?.filter((a) => a.can_decide).length ?? 0;
   const dialog = useRef<HTMLDialogElement>(null);
   const [password, setPassword] = useState("");
   const { busy, error, run } = useAction();
   const first = !!session.data?.needs_password;
-  const ask = first ? "Set your password" : "Sign in";
+  const guest = session.data && !session.data.can_edit ? session.data.guest : null;
+  const ask = first ? "Set your password" : guest ? "Owner sign in" : "Sign in";
 
   useEffect(() => {
     const open = () => { if (!dialog.current?.open) dialog.current?.showModal(); };
@@ -70,12 +71,19 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main id="main" className="min-w-0 flex-1 pb-20 lg:pb-0">
         {session.data?.mode === "demo" && <p className="bg-sun px-4 py-2 text-center font-medium text-night">Demo mode. Everything here is sample data and nothing is sent anywhere.</p>}
+        {guest && (
+          <p className="border-b border-line bg-sand px-4 py-2.5 text-center text-[15px]">
+            <strong className="font-semibold">You are visiting.</strong> {guest.left > 0
+              ? <>Give the staff a job: {guest.left} left today. Your approvals are practice, so nothing is sent.</>
+              : <>Today’s visitor jobs are used up. You can still open the finished ones.</>}
+          </p>
+        )}
         {children}
       </main>
       <dialog ref={dialog} aria-labelledby="signin-title" className="m-auto w-[min(27rem,calc(100vw-2rem))] border border-ink bg-paper p-7 text-ink backdrop:bg-black/50">
         <form onSubmit={signIn}>
-          <h2 id="signin-title" className="text-3xl leading-tight">{first ? "Choose your STAFF password" : "Sign in to make changes"}</h2>
-          <p className="mt-2 text-soft">{first ? "At least 10 characters. You will need it to start jobs, approve deliveries and change settings." : "Starting jobs, approving and editing settings need the STAFF password."}</p>
+          <h2 id="signin-title" className="text-3xl leading-tight">{first ? "Choose your STAFF password" : guest ? "This part is for the owner" : "Sign in to make changes"}</h2>
+          <p className="mt-2 text-soft">{first ? "At least 10 characters. You will need it to start jobs, approve deliveries and change settings." : guest ? "Settings, service checks and real deliveries belong to the owner. You do not need a password to start your own job from Today." : "Starting jobs, approving and editing settings need the STAFF password."}</p>
           <label htmlFor="password" className="mt-6 block font-medium">Password</label>
           <input id="password" type="password" autoComplete={first ? "new-password" : "current-password"} minLength={first ? 10 : undefined} required className="field mt-1" value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <p role="alert" className="mt-2 text-bad">{error}</p>}

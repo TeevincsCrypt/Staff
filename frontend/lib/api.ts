@@ -19,7 +19,7 @@ export type Action = {
 };
 export type Approval = {
   id: string; job_id: string; summary: string; status: string; created_at: string; expires_at: string;
-  decided_at: string | null; decided_via: string | null; reason: string | null; actions: Action[];
+  decided_at: string | null; decided_via: string | null; reason: string | null; actions: Action[]; can_decide: boolean;
 };
 export type Deliverable = {
   id: string; job_id: string; kind: string; title: string; filename: string; mime: string; summary: string | null; created_at: string;
@@ -56,6 +56,12 @@ export type Preferences = {
 export type Schedule = {
   installed: boolean; detail?: string; enabled?: boolean; cron?: string; timezone?: string;
   next_run_at?: string | null; last_triggered_at?: string | null; last_exit_code?: number | null;
+};
+
+export type Session = {
+  can_edit: boolean; mode: string; needs_password: boolean;
+  /** What someone without the password may still do, or null when only the owner may start jobs. */
+  guest: { limit: number; left: number } | null;
 };
 
 export class ApiError extends Error {

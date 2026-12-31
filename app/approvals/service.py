@@ -63,10 +63,11 @@ class Approvals:
                 action["payload"].pop("content")
         return row
 
-    def list(self, status: str | None = ApprovalState.PENDING_APPROVAL) -> list[dict]:
+    def list(self, status: str | None = ApprovalState.PENDING_APPROVAL, where: str = "1", args: tuple = ()) -> list[dict]:
+        """`where` limits the list to jobs (as `j`) that the caller may see."""
         self.expire_old()
-        rows = self.db.all("SELECT id FROM approvals WHERE ? IS NULL OR status = ? ORDER BY created_at DESC LIMIT 50",
-                           status, status)
+        rows = self.db.all(f"SELECT a.id FROM approvals a JOIN jobs j ON j.id = a.job_id WHERE (? IS NULL OR a.status = ?) "
+                           f"AND {where} ORDER BY a.created_at DESC LIMIT 50", status, status, *args)
         return [self.get(r["id"]) for r in rows]
 
     def _decide(self, approval_id: str, status: ApprovalState, via: str, reason: str | None = None) -> dict:
@@ -99,6 +100,8 @@ class Approvals:
         """Run approved actions that have not succeeded yet. Each runs at most once at a time."""
         rows = self.db.all("SELECT a.* FROM actions a JOIN approvals p ON p.id = a.approval_id "
                            "WHERE a.job_id = ? AND p.status = ? ORDER BY a.rowid", job_id, ApprovalState.APPROVED)
+        # A visitor may practise approving, but nothing a visitor approves ever reaches a connector.
+        practice = bool(self.db.one("SELECT 1 AS yes FROM jobs WHERE id = ? AND guest IS NOT NULL", job_id))
         for action in rows:
             if not self.db.update("actions", action["id"], "status IN (?, ?)", (ActionState.PENDING, ActionState.FAILED),
                                   status=ActionState.EXECUTING, attempts=action["attempts"] + 1, error=None):
@@ -108,7 +111,7 @@ class Approvals:
             try:
                 if fingerprint(action["payload"]) != action["payload_sha"]:
                     raise ConnectorError("rejected", "The content changed after approval, so it was not sent.")
-                result = await self.registry.get(action["connector"]).execute(action)
+                result = {"simulated": True} if practice else await self.registry.get(action["connector"]).execute(action)
             except Exception as exc:
                 message = str(exc) if isinstance(exc, ConnectorError) else f"Unexpected {type(exc).__name__}"
                 log.error("action_failed", exc_info=not isinstance(exc, ConnectorError), action=action["id"], error=message)

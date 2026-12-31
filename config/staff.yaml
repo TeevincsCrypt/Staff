@@ -32,3 +32,12 @@ briefing:
   request: >-
     Prepare my morning briefing: the five most important Solana and crypto ecosystem
     developments from the last day, the best opportunities in them, and one X post draft.
+
+# What someone without the password may do on a public STAFF. Their approvals are simulated:
+# nothing reaches Box or Pinecone, and no speech is made. Set enabled to false to turn this off.
+guests:
+  enabled: true
+  per_visitor: 5     # jobs in 24 hours
+  per_day: 20        # jobs in 24 hours, all visitors together
+  at_once: 3         # visitor jobs waiting or running
+  max_length: 500    # characters in a request

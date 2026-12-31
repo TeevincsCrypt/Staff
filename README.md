@@ -2,7 +2,7 @@
 
 **Your personal AI department.** Give it one job. A small team of AI agents researches it, writes it up and checks it, and nothing is saved anywhere else until you say yes.
 
-**[See it live](https://teevincs-staff.fly.dev)** · Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas)
+**[Try it live, no password needed](https://teevincs-staff.fly.dev/today/)** · Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas)
 
 ![The STAFF landing page, with ID badges for the Coordinator, Researcher, Editor and Presenter](docs/images/landing.png)
 

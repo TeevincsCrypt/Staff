@@ -14,6 +14,7 @@ from fastapi import HTTPException, Request
 from .. import config
 
 COOKIE = "staff_session"
+GUEST_COOKIE = "staff_guest"
 DAYS = 14
 _failures: list[float] = []
 
@@ -71,3 +72,22 @@ def writer(request: Request) -> str:
     if not via:
         raise HTTPException(401, "Sign in to make changes.")
     return via
+
+
+# ---- Visitors. A guest pass only says "the same browser as before". It never grants the owner's rights.
+
+def _sign_guest(guest: str) -> str:
+    return hmac.new(config.local()["session_secret"].encode(), f"guest:{guest}".encode(), hashlib.sha256).hexdigest()
+
+
+def new_guest() -> tuple[str, str]:
+    """Returns (visitor ID, signed cookie value)."""
+    guest = secrets.token_hex(12)
+    return guest, f"{guest}.{_sign_guest(guest)}"
+
+
+def guest_of(request: Request) -> str | None:
+    guest, _, signature = request.cookies.get(GUEST_COOKIE, "").partition(".")
+    if guest and config.local().get("session_secret") and hmac.compare_digest(signature.encode(), _sign_guest(guest).encode()):
+        return guest
+    return None

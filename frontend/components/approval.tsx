@@ -47,7 +47,8 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
           );
         })}
       </ul>
-      {open && (
+      {open && !approval.can_decide && <p className="border-t border-line px-5 py-4 text-soft">Only the owner of this STAFF can decide this one.</p>}
+      {open && approval.can_decide && (
         <div className="border-t border-line bg-sun px-5 py-4 text-night">
           {rejecting ? (
             <form onSubmit={(e) => { e.preventDefault(); decide("reject"); }}>

@@ -259,7 +259,8 @@ def test_schedule_times():
 
 def test_changes_need_sign_in(office):
     async def go():
-        for method, path in [("POST", "/api/jobs"), ("POST", "/api/approvals/x/approve"), ("PUT", "/api/settings"),
+        for method, path in [("POST", "/api/approvals/x/approve"), ("POST", "/api/approvals/x/reject"), ("PUT", "/api/settings"),
+                             ("POST", "/api/agents/editor/check"), ("POST", "/api/jobs/x/retry-delivery"),
                              ("POST", "/api/connectors/check"), ("POST", "/api/daily-brief")]:
             assert (await office.guest.request(method, path, json={})).status_code == 401, path
         assert (await office.guest.post("/api/session", json={"password": "wrong"})).status_code == 401
@@ -417,3 +418,123 @@ def test_speech_failure_does_not_stop_the_job(office, fake):
 def test_long_text_is_split_at_sentences():
     parts = split("A sentence of words. " * 200)
     assert len(parts) == 3 and all(len(p) <= 1900 and p.endswith(".") for p in parts)
+
+
+# ---- Visitors without the password
+
+def visitor(office):
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=office.app), base_url="http://testserver")
+
+
+async def guest_job(office, who, request="Research Solana today and write five X posts"):
+    answer = await who.post("/api/jobs", json={"request": request})
+    assert answer.status_code == 201, answer.text
+    await office.settle()
+    return (await who.get(f"/api/jobs/{answer.json()['id']}")).json()
+
+
+def test_a_visitor_can_run_and_approve_a_job_but_nothing_is_sent(office, fake):
+    fake.missing.clear()
+
+    async def go():
+        s = (await office.api.get("/api/settings")).json()
+        s.pop("schedule")
+        assert (await office.api.put("/api/settings", json={**s, "audio": "all"})).status_code == 200
+        fake.vectors[("research", "secret")] = {"text": "The owner's private note", "kind": "research"}
+        job = await guest_job(office, office.guest)
+        assert job["state"] == "AWAITING_APPROVAL", job["error"]
+        assert job["source"] == "guest" and "guest" not in job
+        assert len(job["result"]["drafts"]) <= 3 and job["approval"]["can_decide"]
+        assert not fake.spoken and not fake.count("/query"), "No paid speech, and the owner's memory is not read"
+        answer = await office.guest.post(f"/api/approvals/{job['approval']['id']}/approve")
+        assert answer.status_code == 200
+        await office.settle()
+        done = (await office.guest.get(f"/api/jobs/{job['id']}")).json()
+        assert done["state"] == "COMPLETED"
+        assert done["approval"]["decided_via"] == "visitor"
+        assert all(a["result"] == {"simulated": True} for a in done["approval"]["actions"])
+        assert not fake.files and not fake.folders and len(fake.vectors) == 1
+        # Even the owner approving a visitor's job sends nothing.
+        other = await guest_job(office, office.guest)
+        assert (await office.api.post(f"/api/approvals/{other['approval']['id']}/approve")).status_code == 200
+        await office.settle()
+        assert not fake.files and len(fake.vectors) == 1
+    run(go())
+
+
+def test_visitors_cannot_touch_or_see_each_other(office):
+    async def go():
+        a, b = visitor(office), visitor(office)
+        mine = await guest_job(office, a)
+        owners = await office.job()
+        for who, job in ((b, mine), (a, owners), (b, owners)):
+            for verb in ("approve", "reject"):
+                assert (await who.post(f"/api/approvals/{job['approval']['id']}/{verb}")).status_code == 401
+            assert (await who.post(f"/api/jobs/{job['id']}/retry-delivery")).status_code == 401
+        assert (await a.post(f"/api/jobs/{owners['id']}/cancel")).status_code == 401
+        assert (await b.post(f"/api/jobs/{mine['id']}/cancel")).status_code == 404
+        # The visitor's work is hidden from everyone but the visitor and the owner.
+        file = mine["deliverables"][0]["id"]
+        for who, sees in ((a, True), (b, False), (visitor(office), False)):
+            assert (await who.get(f"/api/jobs/{mine['id']}")).status_code == (200 if sees else 404)
+            assert (await who.get(f"/api/deliverables/{file}")).status_code == (200 if sees else 404)
+            for path in ("/api/jobs", "/api/activity?limit=100", "/api/deliverables", "/api/approvals?status=all",
+                         "/api/agents/editor", "/api/agents/coordinator"):
+                text = (await who.get(path)).text
+                assert (mine["id"] in text) is sees, path
+                assert owners["id"] in text, path
+        listed = {x["job_id"]: x["can_decide"] for x in (await a.get("/api/approvals")).json()}
+        assert listed == {mine["id"]: True, owners["id"]: False}
+        assert [x["job_id"] for x in (await office.api.get("/api/approvals")).json()] == [owners["id"]]
+        assert mine["id"] in (await office.api.get("/api/jobs")).text
+        # A forged pass is worth nothing.
+        real = a.cookies["staff_guest"]
+        for fake_pass in (real[:-1] + ("0" if real[-1] != "0" else "1"), real.split(".")[0] + ".", "x.y", "."):
+            forged = visitor(office)
+            forged.cookies.set("staff_guest", fake_pass)
+            assert (await forged.get(f"/api/jobs/{mine['id']}")).status_code == 404
+        session = visitor(office)
+        session.cookies.set("staff_session", real)
+        assert not (await session.get("/api/session")).json()["can_edit"]
+    run(go())
+
+
+def test_visitor_limits(office):
+    async def go():
+        a = visitor(office)
+        assert (await a.get("/api/session")).json()["guest"] == {"limit": 5, "left": 5, "mine_left": 5}
+        assert (await a.post("/api/jobs", json={"request": "x" * 501})).status_code == 422
+        for _ in range(5):
+            await guest_job(office, a)
+        assert (await a.get("/api/session")).json()["guest"]["left"] == 0
+        refused = await a.post("/api/jobs", json={"request": "Research Solana"})
+        assert refused.status_code == 429 and "your 5 jobs" in refused.json()["detail"]
+        for _ in range(15):  # New browsers do not get around the daily total.
+            await guest_job(office, visitor(office))
+        assert (await visitor(office).post("/api/jobs", json={"request": "Research Solana"})).status_code == 429
+        assert (await office.job())["state"] == "AWAITING_APPROVAL", "The owner is never limited"
+        yesterday = "2020-01-01T00:00:00+00:00"
+        with office.db.tx() as c:
+            c.execute("UPDATE jobs SET created_at = ? WHERE guest IS NOT NULL", (yesterday,))
+        assert (await a.get("/api/session")).json()["guest"]["left"] == 5
+        # One at a time for a visitor, three at a time for all of them.
+        first = (await a.post("/api/jobs", json={"request": "Research Solana"})).json()
+        assert "still running" in (await a.post("/api/jobs", json={"request": "Research Solana"})).json()["detail"]
+        for _ in range(2):
+            assert (await visitor(office).post("/api/jobs", json={"request": "Research Solana"})).status_code == 201
+        assert "busy" in (await visitor(office).post("/api/jobs", json={"request": "Research Solana"})).json()["detail"]
+        assert (await a.post(f"/api/jobs/{first['id']}/cancel")).json()["state"] == "CANCELLED"
+        await office.settle()
+    run(go())
+
+
+def test_an_older_database_gains_the_visitor_column(tmp_path):
+    import sqlite3
+    from app.db import SCHEMA, Database
+    old = sqlite3.connect(tmp_path / "old.db")
+    old.executescript(SCHEMA.replace(", guest TEXT", ""))
+    old.execute("INSERT INTO jobs (id, request, state, mode, source, created_at) VALUES ('j', 'r', 'COMPLETED', 'live', 'user', 'x')")
+    old.commit()
+    old.close()
+    for _ in range(2):
+        assert Database(tmp_path / "old.db").one("SELECT * FROM jobs")["guest"] is None

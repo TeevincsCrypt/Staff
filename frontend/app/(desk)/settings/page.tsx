@@ -1,7 +1,7 @@
 "use client";
 import { ReactNode, useEffect, useState } from "react";
 import { Loading, Page, Problem, Section, Status, useAction } from "@/components/ui";
-import { api, changed, Health, Preferences, Profile, Schedule, useData, when } from "@/lib/api";
+import { api, changed, Health, Preferences, Profile, Schedule, Session, useData, when } from "@/lib/api";
 
 const TEXT: [keyof Profile, string, string][] = [
   ["tone", "Tone", "How it should sound"], ["style", "Style", "How a piece is built"], ["sentence_length", "Sentence length", ""],
@@ -13,7 +13,7 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   return <div><label htmlFor={id} className="font-medium">{label}</label>{hint && <p className="text-sm text-soft">{hint}</p>}<div className="mt-1.5">{children}</div></div>;
 }
 
-function Form({ saved, schedule }: { saved: Preferences; schedule: Schedule }) {
+function Form({ saved, schedule, locked }: { saved: Preferences; schedule: Schedule; locked: boolean }) {
   const [prefs, setPrefs] = useState(saved);
   const [avoid, setAvoid] = useState<Record<string, string>>({});
   const [examples, setExamples] = useState<Record<string, string>>({});
@@ -30,6 +30,7 @@ function Form({ saved, schedule }: { saved: Preferences; schedule: Schedule }) {
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/settings", "PUT", prefs); setDone(true); changed(); }); }}>
+      <fieldset disabled={locked} className="contents">
       <Section title="Writing style">
         <div className="panel space-y-6 p-5 sm:p-6">
           <div className="flex flex-wrap items-end gap-3">
@@ -71,7 +72,8 @@ function Form({ saved, schedule }: { saved: Preferences; schedule: Schedule }) {
         </div>
       </Section>
       {error && <Problem>{error}</Problem>}
-      <div className="mt-6 flex items-center gap-4"><button className="btn btn-main" disabled={busy}>{busy ? "Saving" : "Save settings"}</button>{done && <span role="status">Saved.</span>}</div>
+      </fieldset>
+      {!locked && <div className="mt-6 flex items-center gap-4"><button className="btn btn-main" disabled={busy}>{busy ? "Saving" : "Save settings"}</button>{done && <span role="status">Saved.</span>}</div>}
     </form>
   );
 }
@@ -79,12 +81,14 @@ function Form({ saved, schedule }: { saved: Preferences; schedule: Schedule }) {
 export default function Settings() {
   const { data, error } = useData<Preferences & { schedule: Schedule }>("/settings");
   const connectors = useData<{ checked_at: string | null; connectors: Health[] }>("/connectors");
+  const session = useData<Session>("/session");
+  const locked = !!session.data && !session.data.can_edit && !session.data.needs_password;
   const [version, setVersion] = useState(0);
   const check = useAction();
   useEffect(() => { if (data) setVersion((v) => v || 1); }, [data]);
   return (
-    <Page title="Settings">
-      <Section title="Connected services" action={<button className="btn min-h-9 px-3 text-sm" disabled={check.busy} onClick={() => check.run(async () => { await api("/connectors/check", "POST"); connectors.reload(); })}>{check.busy ? "Checking" : "Check now"}</button>}>
+    <Page title="Settings" lead={locked ? "You can look at how this STAFF is set up. Only the owner can change it." : undefined}>
+      <Section title="Connected services" action={!locked && <button className="btn min-h-9 px-3 text-sm" disabled={check.busy} onClick={() => check.run(async () => { await api("/connectors/check", "POST"); connectors.reload(); })}>{check.busy ? "Checking" : "Check now"}</button>}>
         {check.error && <Problem>{check.error}</Problem>}
         {!connectors.data ? <Loading error={connectors.error} /> : <>
           <ul className="panel divide-y divide-line">{connectors.data.connectors.map((c) => (
@@ -94,7 +98,7 @@ export default function Settings() {
           <p className="mt-2 text-sm text-soft">Last checked: {when(connectors.data.checked_at)}. Accounts and keys are managed in Fly.io, never here.</p>
         </>}
       </Section>
-      <div className="mt-10">{!data ? <Loading error={error} /> : version > 0 && <Form saved={{ profiles: data.profiles, active_profile: data.active_profile, audio: data.audio, briefing: data.briefing }} schedule={data.schedule} />}</div>
+      <div className="mt-10">{!data ? <Loading error={error} /> : version > 0 && <Form saved={{ profiles: data.profiles, active_profile: data.active_profile, audio: data.audio, briefing: data.briefing }} schedule={data.schedule} locked={locked} />}</div>
     </Page>
   );
 }

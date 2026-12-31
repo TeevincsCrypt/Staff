@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ApprovalCard } from "@/components/approval";
 import { CopyButton, DeskLine, Empty, Loading, Out, Page, Problem, Section, Status, TextLink, useAction } from "@/components/ui";
-import { api, changed, delivering, isActive, Job, JobDetail, jobName, seconds, time, useData, when } from "@/lib/api";
+import { api, changed, delivering, isActive, Job, JobDetail, jobName, seconds, Session, time, useData, when } from "@/lib/api";
 import { FileRow } from "../files/page";
 
 const day = (s: string) => { const d = new Date(s); return isNaN(d.getTime()) ? s : d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }); };
@@ -20,7 +20,7 @@ function List() {
             <li key={j.id}>
               <Link href={`/jobs/?id=${j.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 hover:bg-card/60">
                 <span className="min-w-0 flex-1 basis-64"><span className="font-medium break-words">{jobName(j)}</span>
-                  <span className="block text-sm text-soft">{when(j.created_at)}{j.source === "schedule" ? ", scheduled" : ""}{j.finished_at ? `, took ${seconds(j.started_at, j.finished_at)}` : ""}</span></span>
+                  <span className="block text-sm text-soft">{when(j.created_at)}{j.source === "schedule" ? ", scheduled" : j.source === "guest" ? ", started by a visitor" : ""}{j.finished_at ? `, took ${seconds(j.started_at, j.finished_at)}` : ""}</span></span>
                 <Status value={j.state} />
               </Link>
             </li>
@@ -33,6 +33,8 @@ function List() {
 
 function Detail({ id }: { id: string }) {
   const { data: job, error } = useData<JobDetail>(`/jobs/${encodeURIComponent(id)}`, (j) => isActive(j) || delivering(j.approval));
+  const session = useData<Session>("/session");
+  const mine = session.data?.can_edit || job?.source === "guest";  // A visitor can only open their own.
   const act = useAction();
   if (!job) return <Page title="Job"><Loading error={error} /></Page>;
   const research = job.result?.research;
@@ -42,9 +44,10 @@ function Detail({ id }: { id: string }) {
 
   return (
     <Page title={jobName(job)} lead={job.request !== jobName(job) ? job.request : undefined}
-      action={isActive(job) ? <button className="btn" disabled={act.busy} onClick={() => post("cancel")}>Cancel job</button>
-        : stuck ? <button className="btn btn-main" disabled={act.busy} onClick={() => post("retry-delivery")}>Try delivery again</button> : <Status value={job.state} />}>
+      action={isActive(job) && mine ? <button className="btn" disabled={act.busy} onClick={() => post("cancel")}>Cancel job</button>
+        : stuck && mine ? <button className="btn btn-main" disabled={act.busy} onClick={() => post("retry-delivery")}>Try delivery again</button> : <Status value={job.state} />}>
       {act.error && <Problem>{act.error}</Problem>}
+      {job.source === "guest" && <p className="mb-6 text-soft">This is a visitor’s job.{job.mode === "live" && " The research is real."} Approving it is practice: nothing goes to Box or memory, and the Presenter does not record it. Only this browser and the owner can open it.</p>}
       <div className="border border-line p-5 sm:p-6"><DeskLine job={job} /></div>
       {job.error && (job.state === "CANCELLED" ? <p className="mt-4 text-soft">{job.error}</p> : <Problem>{job.error}</Problem>)}
 

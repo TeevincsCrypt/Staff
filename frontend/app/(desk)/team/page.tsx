@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/badge";
 import { Empty, Loading, Page, Problem, Section, Status, TextLink, useAction } from "@/components/ui";
-import { Agent, api, changed, seconds, useData, when } from "@/lib/api";
+import { Agent, api, changed, seconds, Session, useData, when } from "@/lib/api";
 
 const busy = (a: Agent) => a.status === "working";
 
@@ -36,10 +36,11 @@ function Team() {
 
 function Member({ id }: { id: string }) {
   const { data: a, error } = useData<Agent>(`/agents/${encodeURIComponent(id)}`, busy);
+  const session = useData<Session>("/session");
   const check = useAction();
   if (!a) return <Page title="Team"><Loading error={error} /></Page>;
   return (
-    <Page title={a.name} lead={a.role} action={<button className="btn" disabled={check.busy} onClick={() => check.run(async () => { await api(`/agents/${a.id}/check`, "POST"); changed(); })}>{check.busy ? "Checking" : "Check now"}</button>}>
+    <Page title={a.name} lead={a.role} action={session.data?.can_edit && <button className="btn" disabled={check.busy} onClick={() => check.run(async () => { await api(`/agents/${a.id}/check`, "POST"); changed(); })}>{check.busy ? "Checking" : "Check now"}</button>}>
       {check.error && <Problem>{check.error}</Problem>}
       <div className="panel flex flex-wrap gap-x-10 gap-y-3 p-5">
         <Status value={a.status} />

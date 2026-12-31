@@ -12,7 +12,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
   id TEXT PRIMARY KEY, request TEXT NOT NULL, title TEXT, state TEXT NOT NULL, mode TEXT NOT NULL,
   source TEXT NOT NULL, dedupe_key TEXT UNIQUE, error TEXT, result TEXT,
-  created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT);
+  created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, guest TEXT);
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY, job_id TEXT NOT NULL, step TEXT NOT NULL, worker TEXT NOT NULL, kind TEXT NOT NULL,
   objective TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, result TEXT, error TEXT,
@@ -56,6 +56,8 @@ class Database:
         self.lock = threading.RLock()
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(SCHEMA)
+        if "guest" not in {c["name"] for c in self.conn.execute("PRAGMA table_info(jobs)")}:
+            self.conn.execute("ALTER TABLE jobs ADD COLUMN guest TEXT")  # Databases made before visitors could start jobs.
 
     @contextmanager
     def tx(self):

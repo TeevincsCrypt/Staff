@@ -2,7 +2,7 @@
 import asyncio
 import re
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -70,11 +70,69 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
     async def approval_error(_, exc):
         return JSONResponse({"detail": str(exc)}, 409)
 
-    def need_job(job_id: str) -> dict:
-        job = db.one("SELECT * FROM jobs WHERE id = ?", job_id)
+    # ---- Who may see and change what ------------------------------------
+    # Everyone sees the owner's jobs. A visitor's job is seen by that visitor and the owner only.
+
+    guests = config.settings()["guests"]
+
+    def scope(request: Request) -> tuple[str, tuple]:
+        """SQL that limits `jobs j` to what this caller may see."""
+        if auth.is_writer(request):
+            return "1", ()
+        return "(j.guest IS NULL OR j.guest = ?)", (auth.guest_of(request) or "",)
+
+    def need_job(job_id: str, request: Request | None = None) -> dict:
+        where, args = scope(request) if request else ("1", ())
+        job = db.one(f"SELECT j.* FROM jobs j WHERE j.id = ? AND {where}", job_id, *args)
         if not job:
             raise HTTPException(404, "There is no job with that ID.")
+        job.pop("guest")
         return job
+
+    def owns(request: Request, job_id: str) -> str:
+        """The owner may change any job, a visitor only their own. Returns how they proved it."""
+        if via := auth.is_writer(request):
+            return via
+        guest = auth.guest_of(request)
+        if guest and db.one("SELECT id FROM jobs WHERE id = ? AND guest = ?", job_id, guest):
+            return "visitor"
+        raise HTTPException(401, "Only the owner of this STAFF can do that.")
+
+    def guest_allowance(guest: str | None) -> dict:
+        since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="seconds")
+        row = db.one("SELECT count(*) AS total, coalesce(sum(guest = ?), 0) AS mine FROM jobs "
+                     "WHERE guest IS NOT NULL AND created_at > ?", guest or "", since)
+        return {"limit": guests["per_visitor"], "left": max(0, min(guests["per_visitor"] - row["mine"],
+                                                                 guests["per_day"] - row["total"])),
+                "mine_left": max(0, guests["per_visitor"] - row["mine"])}
+
+    def guest_job(text: str, request: Request, response: Response) -> str:
+        if not guests["enabled"] or not config.local().get("password_hash"):
+            raise HTTPException(401, "Sign in to make changes.")
+        if len(text) > guests["max_length"]:
+            raise HTTPException(422, f"Please keep your request under {guests['max_length']} characters.")
+        guest = auth.guest_of(request)
+        allowance = guest_allowance(guest)
+        if not allowance["mine_left"]:
+            raise HTTPException(429, f"You have used your {guests['per_visitor']} jobs for today. Come back tomorrow, or look through the finished ones.")
+        if not allowance["left"]:
+            raise HTTPException(429, "Visitors have used all of today's free jobs. You can still open the finished ones.")
+        active = db.all("SELECT guest FROM jobs WHERE guest IS NOT NULL AND state IN ('PENDING', 'RUNNING')")
+        if guest and any(row["guest"] == guest for row in active):
+            raise HTTPException(429, "Your last job is still running. Wait for it to finish, or cancel it.")
+        if len(active) >= guests["at_once"]:
+            raise HTTPException(429, "The staff are busy with other visitors. Try again in a minute.")
+        if not guest:
+            guest, value = auth.new_guest()
+            response.set_cookie(auth.GUEST_COOKIE, value, max_age=30 * 86400, httponly=True, samesite="strict", secure=secure(request))
+        return staff.create_job(text, "guest", guest=guest)[0]
+
+    def secure(request: Request) -> bool:
+        return request.url.hostname not in ("localhost", "127.0.0.1", "testserver")
+
+    def approval_for(request: Request, approval_id: str) -> str:
+        row = db.one("SELECT job_id FROM approvals WHERE id = ?", approval_id)
+        return owns(request, row["job_id"] if row else "")
 
     def deliverables(where: str = "1", *args) -> list[dict]:
         rows = db.all(f"SELECT id, job_id, kind, title, filename, mime, summary, created_at FROM deliverables "
@@ -97,14 +155,15 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
     @app.get("/api/session")
     async def session(request: Request):
         return {"can_edit": bool(auth.is_writer(request)), "mode": registry.mode,
-                "needs_password": not config.local().get("password_hash")}
+                "needs_password": not config.local().get("password_hash"),
+                "guest": guest_allowance(auth.guest_of(request)) if guests["enabled"] and config.local().get("password_hash") else None}
 
     @app.post("/api/session")
     async def login(body: Login, request: Request, response: Response):
         if not await asyncio.to_thread(auth.check_password, body.password):
             raise HTTPException(401, "That password is not right.")
         response.set_cookie(auth.COOKIE, auth.new_session(), max_age=auth.DAYS * 86400, httponly=True,
-                            samesite="strict", secure=request.url.hostname not in ("localhost", "127.0.0.1", "testserver"))
+                            samesite="strict", secure=secure(request))
         return {"can_edit": True}
 
     @app.post("/api/session/setup")
@@ -126,29 +185,32 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
     # ---- Jobs -----------------------------------------------------------
 
     @app.post("/api/jobs", status_code=201)
-    async def create_job(body: NewJob, _=Depends(auth.writer)):
-        return need_job(staff.create_job(body.request.strip())[0])
+    async def create_job(body: NewJob, request: Request, response: Response):
+        text = body.request.strip()
+        return need_job(staff.create_job(text)[0] if auth.is_writer(request) else guest_job(text, request, response))
 
     @app.get("/api/jobs")
-    async def list_jobs(limit: int = 50):
+    async def list_jobs(request: Request, limit: int = 50):
+        where, args = scope(request)
         return db.all("SELECT id, request, title, state, mode, source, error, created_at, started_at, finished_at "
-                      "FROM jobs ORDER BY created_at DESC, rowid DESC LIMIT ?", max(1, min(limit, 200)))
+                      f"FROM jobs j WHERE {where} ORDER BY created_at DESC, rowid DESC LIMIT ?", *args, max(1, min(limit, 200)))
 
     @app.get("/api/jobs/{job_id}")
-    async def job_detail(job_id: str):
-        job = need_job(job_id)
+    async def job_detail(job_id: str, request: Request):
+        job = need_job(job_id, request)
         staff.approvals.expire_old()
         approval = db.one("SELECT id FROM approvals WHERE job_id = ?", job_id)
         return {**need_job(job_id), "result": job["result"],
                 "tasks": db.all("SELECT id, step, worker, kind, objective, state, attempts, error, runner, created_at, "
                                 "started_at, finished_at FROM tasks WHERE job_id = ? ORDER BY rowid", job_id),
                 "events": db.all("SELECT * FROM events WHERE job_id = ? ORDER BY id", job_id),
-                "approval": staff.approvals.get(approval["id"]) if approval else None,
+                "approval": decidable(request, staff.approvals.get(approval["id"])) if approval else None,
                 "deliverables": deliverables("job_id = ?", job_id)}
 
     @app.post("/api/jobs/{job_id}/cancel")
-    async def cancel(job_id: str, _=Depends(auth.writer)):
-        need_job(job_id)
+    async def cancel(job_id: str, request: Request):
+        need_job(job_id, request)
+        owns(request, job_id)
         if not staff.cancel(job_id):
             raise HTTPException(409, "Only a job that is waiting or running can be cancelled.")
         return need_job(job_id)
@@ -167,18 +229,26 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         job_id, created = staff.create_job(briefing["request"], "schedule", f"daily:{date}")
         return {"job_id": job_id, "created": created}
 
+    def decidable(request: Request, approval: dict) -> dict:
+        """Marks whether this caller may decide it, so the page only offers buttons that work."""
+        try:
+            return {**approval, "can_decide": bool(owns(request, approval["job_id"]))}
+        except HTTPException:
+            return {**approval, "can_decide": False}
+
     # ---- Agents ---------------------------------------------------------
 
-    def agent(agent_id: str) -> dict:
+    def agent(agent_id: str, request: Request) -> dict:
+        where, args = scope(request)
         info = config.agents().get(agent_id)
         if not info:
             raise HTTPException(404, "There is no agent with that ID.")
         current = db.one("SELECT t.id, t.kind, t.objective, t.job_id, t.started_at, j.title FROM tasks t "
-                         "JOIN jobs j ON j.id = t.job_id WHERE t.worker = ? AND t.state = 'RUNNING' "
-                         "ORDER BY t.started_at DESC", agent_id)
+                         f"JOIN jobs j ON j.id = t.job_id WHERE t.worker = ? AND t.state = 'RUNNING' AND {where} "
+                         "ORDER BY t.started_at DESC", agent_id, *args)
         if agent_id == "coordinator" and not current:
             current = db.one("SELECT id AS job_id, title, 'coordinating' AS kind, request AS objective, started_at "
-                             "FROM jobs WHERE state = 'RUNNING' LIMIT 1")
+                             f"FROM jobs j WHERE state = 'RUNNING' AND {where} LIMIT 1", *args)
         last = db.one("SELECT max(coalesce(finished_at, started_at)) AS at FROM tasks WHERE worker = ?", agent_id)["at"]
         counts = db.one("SELECT sum(state = 'COMPLETED') AS done, sum(state = 'FAILED') AS failed FROM tasks "
                         "WHERE worker = ?", agent_id)
@@ -197,15 +267,16 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
                                   "ORDER BY rowid DESC LIMIT 1", agent_id) or seen or {}).get("runner")}
 
     @app.get("/api/agents")
-    async def agents():
-        return [agent(a) for a in config.agents()]
+    async def agents(request: Request):
+        return [agent(a, request) for a in config.agents()]
 
     @app.get("/api/agents/{agent_id}")
-    async def agent_detail(agent_id: str):
-        return {**agent(agent_id), "tasks": db.all(
+    async def agent_detail(agent_id: str, request: Request):
+        where, args = scope(request)
+        return {**agent(agent_id, request), "tasks": db.all(
             "SELECT t.id, t.job_id, t.kind, t.objective, t.state, t.attempts, t.error, t.runner, t.started_at, "
-            "t.finished_at, j.title FROM tasks t JOIN jobs j ON j.id = t.job_id WHERE t.worker = ? "
-            "ORDER BY t.rowid DESC LIMIT 40", agent_id)}
+            f"t.finished_at, j.title FROM tasks t JOIN jobs j ON j.id = t.job_id WHERE t.worker = ? AND {where} "
+            "ORDER BY t.rowid DESC LIMIT 40", agent_id, *args)}
 
     async def check(agent_id: str) -> dict:
         """Ask the agent's own Sprite. This wakes it if it is asleep."""
@@ -221,36 +292,42 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         return seen
 
     @app.post("/api/agents/{agent_id}/check")
-    async def check_agent(agent_id: str, _=Depends(auth.writer)):
-        agent(agent_id)
+    async def check_agent(agent_id: str, request: Request, _=Depends(auth.writer)):
+        agent(agent_id, request)
         await check(config.agents()[agent_id].get("desk", agent_id))
-        return agent(agent_id)
+        return agent(agent_id, request)
 
     # ---- Approvals ------------------------------------------------------
 
     @app.get("/api/approvals")
-    async def approvals(status: str | None = ApprovalState.PENDING_APPROVAL):
-        return staff.approvals.list(None if status == "all" else status)
+    async def approvals(request: Request, status: str | None = ApprovalState.PENDING_APPROVAL):
+        # Visitors' practice approvals stay out of the owner's list; the owner can open them from Jobs.
+        where, args = ("j.guest IS NULL", ()) if auth.is_writer(request) else scope(request)
+        return [decidable(request, a) for a in staff.approvals.list(None if status == "all" else status, where, args)]
 
     @app.post("/api/approvals/{approval_id}/approve")
-    async def approve(approval_id: str, via: str = Depends(auth.writer)):
+    async def approve(approval_id: str, request: Request):
+        via = approval_for(request, approval_id)
         staff.deliver(staff.approvals.approve(approval_id, via))
         return staff.approvals.get(approval_id)
 
     @app.post("/api/approvals/{approval_id}/reject")
-    async def reject(approval_id: str, body: Rejection | None = None, via: str = Depends(auth.writer)):
+    async def reject(approval_id: str, request: Request, body: Rejection | None = None):
+        via = approval_for(request, approval_id)
         staff.approvals.reject(approval_id, body.reason if body else None, via)
         return staff.approvals.get(approval_id)
 
     # ---- Deliverables, connectors, settings -----------------------------
 
     @app.get("/api/deliverables")
-    async def list_deliverables():
-        return deliverables()
+    async def list_deliverables(request: Request):
+        where, args = ("j.guest IS NULL", ()) if auth.is_writer(request) else scope(request)
+        return deliverables(f"job_id IN (SELECT j.id FROM jobs j WHERE {where})", *args)
 
     @app.get("/api/deliverables/{deliverable_id}")
     async def download(deliverable_id: str, request: Request):
-        row = db.one("SELECT * FROM deliverables WHERE id = ?", deliverable_id)
+        where, args = scope(request)
+        row = db.one(f"SELECT d.* FROM deliverables d JOIN jobs j ON j.id = d.job_id WHERE d.id = ? AND {where}", deliverable_id, *args)
         if not row:
             raise HTTPException(404, "There is no file with that ID.")
         content = bytes.fromhex(row["content"]) if row["mime"].startswith("audio/") else row["content"]
@@ -309,9 +386,10 @@ def create_app(db: Database | None = None, registry: Registry | None = None, pee
         return {**saved, "schedule": schedule}
 
     @app.get("/api/activity")
-    async def activity(limit: int = 30):
-        return db.all("SELECT e.*, j.title FROM events e LEFT JOIN jobs j ON j.id = e.job_id "
-                      "ORDER BY e.id DESC LIMIT ?", max(1, min(limit, 100)))
+    async def activity(request: Request, limit: int = 30):
+        where, args = ("j.guest IS NULL", ()) if auth.is_writer(request) else scope(request)
+        return db.all(f"SELECT e.*, j.title FROM events e LEFT JOIN jobs j ON j.id = e.job_id WHERE {where} "
+                      "ORDER BY e.id DESC LIMIT ?", *args, max(1, min(limit, 100)))
 
     site = config.ROOT / "frontend" / "out"
     if site.exists():

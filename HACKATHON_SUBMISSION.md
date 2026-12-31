@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Code | https://github.com/TeevincsCrypt/Staff |
-| Live demo | https://teevincs-staff.fly.dev (anyone can look; changes need the password) |
+| Live demo | https://teevincs-staff.fly.dev (anyone can start a job, 5 a day each; settings and real deliveries need the owner's password) |
 | Video | _add after recording (script in DEMO.md)_ |
 
 **Sprites 2 features:** checkpoints, forks, service grants, connector gateway, per-Sprite connector rules, network policies, services, automations with a time zone, persistent disk with sleep and wake.

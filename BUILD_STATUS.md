@@ -15,14 +15,14 @@ Updated: 2026-12-28
 | Connector health | Groq, Tavily, Pinecone, Box connected. Pinecone index created |
 | Approving a delivery | The owner approved a real job from the dashboard on December 27: 6 memories saved to Pinecone and 2 files to Box |
 | Landing page and dashboard | Served by the Coordinator at `/` and `/today/`. Checked in light, dark and phone sizes with real data |
-| Front door | https://teevincs-staff.fly.dev forwards to the Coordinator; opened in a real browser, changes without the password refused |
+| Front door | https://teevincs-staff.fly.dev forwards to the Coordinator; opened in a real browser, visitors can start limited jobs, owner-only changes without the password refused |
 | Deepgram speech | A real report was read aloud on the Coordinator (2 min 3 s MP3) and transcribed back to check the words. The player works on desktop and phone sizes. On December 27 the owner ran a job that recorded audio, approved it, and the MP3 was saved to Box. The Presenter's own task is recorded, first in the December 27 morning briefing |
 | Rejecting a delivery | Tested live; nothing was sent |
 | Repeat provisioning | `provision.sh` run twice in a row successfully |
 
 ## Tests
 
-- Automated: 58 passed (simulated gateway, real workers and Coordinator).
+- Automated: 62 passed (simulated gateway, real workers and Coordinator).
 - Dashboard click-through in demo mode: passed (`tests/dashboard.e2e.js`).
 
 ## Not verified yet
@@ -36,4 +36,4 @@ Updated: 2026-12-28
 
 ## Next action
 
-Record the video with DEMO.md, then post and submit. The site has been public to view since December 27; visitors without the password were refused on all 8 change requests tested.
+Record the video with DEMO.md, then post and submit. The site has been public to view since December 27; visitors without the password were refused on all 8 change requests tested. Since December 31 a visitor can run up to 5 jobs a day: tested live with a real job (18 seconds, delivery simulated), while owner-only requests were still refused.

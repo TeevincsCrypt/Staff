@@ -40,6 +40,16 @@ def exact_counts(plan: dict, request: str) -> dict:
     return plan
 
 
+def small(plan: dict) -> dict:
+    """A visitor's job: at most five findings and three pieces of writing."""
+    left, content = 3, []
+    for item in plan["content"]:
+        if count := min(item["count"], left):
+            content.append({**item, "count": count})
+            left -= count
+    return {**plan, "finding_count": min(plan["finding_count"], 5), "content": content}
+
+
 class Coordinator:
     def __init__(self, db: Database, registry, dispatcher: Dispatcher):
         self.db, self.registry, self.dispatch = db, registry, dispatcher
@@ -49,13 +59,14 @@ class Coordinator:
 
     # ---- Job lifecycle ------------------------------------------------------
 
-    def create_job(self, request: str, source: str = "user", dedupe_key: str | None = None) -> tuple[str, bool]:
+    def create_job(self, request: str, source: str = "user", dedupe_key: str | None = None,
+                   guest: str | None = None) -> tuple[str, bool]:
         """Returns (job ID, whether it is new). A repeated dedupe key returns the existing job."""
         if dedupe_key and (row := self.db.one("SELECT id FROM jobs WHERE dedupe_key = ?", dedupe_key)):
             return row["id"], False
         job_id = new_id("job")
         self.db.insert("jobs", id=job_id, request=request, state=JobState.PENDING, mode=self.registry.mode,
-                       source=source, dedupe_key=dedupe_key, created_at=now())
+                       source=source, dedupe_key=dedupe_key, guest=guest, created_at=now())
         self.db.event("received", "Scheduled briefing started" if source == "schedule" else "Request received",
                       job_id, agent="schedule" if source == "schedule" else "you")
         self.start(job_id)
@@ -135,7 +146,8 @@ class Coordinator:
             plan, model = await self.registry.capability("llm").complete(
                 config.prompt("coordinator.md"), f"Today is {today}. Plan this request:\n{request}",
                 Plan, tier="fast", max_tokens=900)
-            return {**exact_counts(plan.model_dump(), request), "model": model}
+            plan = exact_counts(plan.model_dump(), request)
+            return {**(small(plan) if job["guest"] else plan), "model": model}
 
         plan = await self._own(job_id, "plan", "Break the request into assignments", make_plan)
         self.db.update("jobs", job_id, title=plan["title"])
@@ -145,7 +157,7 @@ class Coordinator:
         self.db.event("planned", f"Coordinator planned: {tidy(', '.join(steps))}", job_id)
 
         topic = plan["research_topic"] or plan["objective"]
-        recalled = await self._own(job_id, "recall", "Look up related memories", lambda: self._recall(job_id, topic))
+        recalled = await self._own(job_id, "recall", "Look up related memories", lambda: self._recall(job, topic))
 
         research = None
         if plan["needs_research"]:
@@ -160,7 +172,11 @@ class Coordinator:
 
         await self._package(job, plan, research, findings, drafts, prefs)
 
-    async def _recall(self, job_id: str, topic: str) -> dict:
+    async def _recall(self, job: dict, topic: str) -> dict:
+        job_id = job["id"]
+        if job["guest"]:
+            self.db.event("memory_skipped", "Memory is the owner's, so it is not used for a visitor's job", job_id)
+            return {"available": False, "research": [], "writing": []}
         try:
             memory = self.registry.capability("memory")
             found = {"research": await memory.search(topic, "research", 4),
@@ -255,6 +271,7 @@ class Coordinator:
                 job_id, "content", f"{title}: drafts", report.filename(title, "drafts", job_id, zone),
                 report.content_file(title, drafts, findings, mode), f"{len(drafts)} drafts ready for review"))
         wanted = prefs["audio"] == "all" or (prefs["audio"] == "briefing" and job["source"] == "schedule")
+        wanted = wanted and not job["guest"]  # Speech is the one paid service.
         if wanted and research and (audio := await self._audio(job_id, title, research, zone)):
             files.append(audio)
         for file in files:

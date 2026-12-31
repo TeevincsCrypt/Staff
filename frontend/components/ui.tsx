@@ -114,7 +114,7 @@ function stops(job: JobDetail): Stop[] {
     !approval ? { ...you, note: "Later", state: "next" }
       : approval === "PENDING_APPROVAL" ? { ...you, note: "Your decision", state: "you" }
       : { ...you, note: approval === "APPROVED" ? "Approved" : approval === "REJECTED" ? "Rejected" : "Expired", state: approval === "APPROVED" ? "done" : "bad" },
-    job.state === "COMPLETED" && approval ? { ...out, note: job.mode === "demo" ? "Simulated" : [...new Set(sent.map((a) => a.connector === "box" ? "Box" : "Pinecone"))].join(" and "), state: "done" }
+    job.state === "COMPLETED" && approval ? { ...out, note: job.mode === "demo" || job.source === "guest" ? "Simulated" : [...new Set(sent.map((a) => a.connector === "box" ? "Box" : "Pinecone"))].join(" and "), state: "done" }
       : job.state === "APPROVED" ? (sent.some((a) => a.status === "FAILED") ? { ...out, note: "Still waiting", state: "bad" } : { ...out, note: "Sending now", state: "now" })
       : { ...out, note: "Only after approval", state: "next" },
   ];

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/art";
 import { Badge } from "@/components/badge";
 import { DeskLine, Empty, Loading, Problem, Status, TextLink, useAction } from "@/components/ui";
-import { Agent, api, changed, delivering, Event, Health, isActive, Job, JobDetail, jobName, Preferences, Schedule, time, useData, when } from "@/lib/api";
+import { Agent, api, changed, delivering, Event, Health, isActive, Job, JobDetail, jobName, Preferences, Schedule, Session, time, useData, when } from "@/lib/api";
 
 const EXAMPLES = [
   ["Solana today", "Research today's biggest developments in the Solana ecosystem."],
@@ -21,7 +21,10 @@ export default function Today() {
   useEffect(() => { const h = new Date().getHours(); setHello(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"); }, []);
   const { busy, error, run } = useAction();
   const jobs = useData<Job[]>("/jobs?limit=20", (list) => list.some(isActive));
-  const latest = jobs.data?.[0];
+  const session = useData<Session>("/session");
+  const guest = session.data && !session.data.can_edit ? session.data.guest : null;
+  // The owner's page leads with the owner's own work.
+  const latest = jobs.data?.find((j) => guest || j.source !== "guest");
   const job = useData<JobDetail>(latest ? `/jobs/${latest.id}` : null, (j) => isActive(j) || delivering(j.approval));
   const working = !!jobs.data?.some(isActive);
   const agents = useData<Agent[]>("/agents", () => working);
@@ -44,11 +47,11 @@ export default function Today() {
           <h1 className="mt-3 max-w-[14ch] text-[40px] leading-[1.02] sm:text-[52px]">What should your staff work on today?</h1>
           <form className="mt-7 border border-line bg-card focus-within:border-ink" onSubmit={(e) => { e.preventDefault(); start(); }}>
             <label htmlFor="request" className="sr-only">Your request</label>
-            <textarea id="request" rows={3} required minLength={8} maxLength={4000} value={request} onChange={(e) => setRequest(e.target.value)}
+            <textarea id="request" rows={3} required minLength={8} maxLength={guest ? 500 : 4000} value={request} onChange={(e) => setRequest(e.target.value)}
               placeholder="Describe what you want researched or written." className="block w-full resize-y bg-transparent px-4 py-3 text-lg outline-none" />
             <div className="flex items-center justify-between gap-4 p-2 pl-4">
-              <p className="text-sm text-soft">Nothing leaves STAFF until you approve it.</p>
-              <button className="btn btn-main" disabled={busy || request.trim().length < 8}>{busy ? "Starting" : "Start work"} <Icon name="out" /></button>
+              <p className="text-sm text-soft">{guest ? "Free to try. No password needed." : "Nothing leaves STAFF until you approve it."}</p>
+              <button className="btn btn-main" disabled={busy || guest?.left === 0 || request.trim().length < 8}>{busy ? "Starting" : "Start work"} <Icon name="out" /></button>
             </div>
           </form>
           {error && <Problem>{error}</Problem>}
